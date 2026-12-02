@@ -8,7 +8,7 @@ Plataforma de agendamento para clientes e profissionais. A aplicação inclui ca
 
 ## Sobre o projeto
 
-Um profissional pode publicar sua especialidade, definir o preço e a duração de cada serviço e configurar os períodos em que atende. O cliente entra no catálogo para comparar as opções. A API valida a titularidade de cada alteração e rejeita períodos semanais sobrepostos. O catálogo mostra os horários livres por data e serviço. A criação e o cancelamento de reservas são a próxima etapa.
+Um profissional pode publicar sua especialidade, definir o preço e a duração de cada serviço e configurar os períodos em que atende. O cliente entra no catálogo para comparar as opções. A API valida a titularidade de cada alteração e rejeita períodos semanais sobrepostos. O catálogo mostra os horários livres por data e serviço. Clientes podem reservar um horário disponível e acompanhar ou cancelar o atendimento em Minhas reservas.
 
 | Camada | Tecnologias |
 | --- | --- |
@@ -123,3 +123,9 @@ As listas de profissionais, serviços e bloqueios recebem `page` (começando por
 Em **Profissionais**, abra **Ver serviços**, selecione **Ver horários livres** e escolha a data no fuso do profissional. Cada período livre é dividido pela duração do serviço, a partir do início do expediente ou do fim de uma ocupação. A consulta exclui horários passados, bloqueios e agendamentos ativos.
 
 A rota autenticada `GET /api/profissionais/{id}/horarios-disponiveis?data=2030-01-06&servicoId=1` aceita `page` e `size`. Cada item contém `inicio` e `fim` em UTC.
+
+### Reservas
+
+No catálogo, escolha **Reservar** ao lado do horário. Cliente e profissional acompanham seus atendimentos em **Minhas reservas**. O cancelamento libera o horário. O prazo padrão é de duas horas antes do início e pode ser ajustado com `CANCELAMENTO_ANTECEDENCIA` (exemplo: `PT4H`).
+
+A API recebe `profissionalId`, `servicoId` e `inicio` em `POST /api/agendamentos`. Consulte `GET /api/agendamentos/meus` e cancele com `PATCH /api/agendamentos/{id}/cancelar`. Dois pedidos concorrentes pelo mesmo horário resultam em uma confirmação (201) e um conflito (409).

@@ -1,9 +1,12 @@
+import { useOutletContext } from 'react-router-dom';
+import type { Account } from '../../auth/api';
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
 import { Temporal } from '@js-temporal/polyfill';
 import {
   base,
   useRecurso,
+  useAlteracao,
   type Pagina,
   type Perfil,
 } from '../profissionais/catalogo';
@@ -11,7 +14,18 @@ import { errorMessage } from '../../api/http';
 
 type Horario = { inicio: string; fim: string };
 
-function Resultado({ caminho, fuso }: { caminho: string; fuso: string }) {
+function Resultado({
+  caminho,
+  perfil,
+  servicoId,
+}: {
+  caminho: string;
+  perfil: Perfil;
+  servicoId: number;
+}) {
+  const conta = useOutletContext<Account | null>();
+  const reserva = useAlteracao();
+  const fuso = perfil.fuso;
   const [pagina, mudarPagina] = useState(0);
   const consulta = useRecurso<Pagina<Horario>>(
     caminho + '&page=' + pagina + '&size=12',
@@ -37,12 +51,45 @@ function Resultado({ caminho, fuso }: { caminho: string; fuso: string }) {
   const horarios = consulta.data?.content ?? [];
   return (
     <>
+      {reserva.isSuccess && (
+        <Alert severity="success">
+          Reserva confirmada. Veja os detalhes em Minhas reservas.
+        </Alert>
+      )}
+      {reserva.isError && (
+        <Alert severity="error">{errorMessage(reserva.error)}</Alert>
+      )}
       {horarios.length ? (
         <ul>
           {horarios.map((h) => (
             <li key={h.inicio}>
               {formato.format(new Date(h.inicio))} até{' '}
               {formato.format(new Date(h.fim))}
+              {conta?.perfil === 'CLIENTE' && (
+                <Button
+                  disabled={reserva.isPending}
+                  onClick={() =>
+                    reserva.mutate(
+                      {
+                        method: 'post',
+                        url: '/agendamentos',
+                        data: {
+                          profissionalId: perfil.id,
+                          servicoId,
+                          inicio: h.inicio,
+                        },
+                      },
+                      {
+                        onError: () => {
+                          void consulta.refetch();
+                        },
+                      },
+                    )
+                  }
+                >
+                  Reservar
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -98,7 +145,12 @@ export function HorariosLivres({
           />
           <p>Fuso do profissional: {perfil.fuso}</p>
           {data && (
-            <Resultado key={caminho} caminho={caminho} fuso={perfil.fuso} />
+            <Resultado
+              key={caminho}
+              caminho={caminho}
+              perfil={perfil}
+              servicoId={servicoId}
+            />
           )}
         </section>
       )}

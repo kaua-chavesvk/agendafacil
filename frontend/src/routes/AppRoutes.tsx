@@ -1,3 +1,4 @@
+import { Reservas } from '../features/agendamentos/Reservas';
 import { Diretorio } from '../features/profissionais/Diretorio';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccountPage, AreaProfissional, MinhaConta } from '../auth/AccountPage';
@@ -21,6 +22,7 @@ export function AppRoutes() {
         element={token ? <AccountPage /> : <Navigate to="/login" replace />}
       >
         <Route path="/conta" element={<MinhaConta />} />
+        <Route path="/reservas" element={<Reservas />} />
         <Route path="/gestao" element={<AreaProfissional />} />
         <Route path="/profissionais" element={<Diretorio />} />
       </Route>

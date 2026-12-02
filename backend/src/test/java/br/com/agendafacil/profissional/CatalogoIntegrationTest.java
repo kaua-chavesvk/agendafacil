@@ -75,6 +75,43 @@ class CatalogoIntegrationTest {
     }
 
     @Test
+    void apenasUmClienteReservaEOHorarioVoltaAposCancelamento() throws Exception {
+        String pro = conta("PROFISSIONAL");
+        long id = publicar(pro);
+        long servico = corpo(chamar(pro, post(ME + "/servicos").content(SERVICO))).get("id").asLong();
+        var data = java.time.LocalDate.now().plusWeeks(2);
+        chamar(pro, put(ME + "/disponibilidades").content(json.writeValueAsBytes(Map.of("faixas",
+            java.util.List.of(Map.of("diaSemana", data.getDayOfWeek().getValue(), "horaInicio", "09:00", "horaFim", "10:00"))))))
+            .andExpect(status().isOk());
+        var inicio = data.atTime(9, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
+        byte[] pedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", inicio));
+        String rota = "/api/agendamentos";
+        String primeiro = conta("CLIENTE");
+        String segundo = conta("CLIENTE");
+        var barreira = new java.util.concurrent.CyclicBarrier(2);
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var respostas = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for (String cliente : java.util.List.of(primeiro, segundo))
+                respostas.add(executor.submit(() -> {
+                    barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    return chamar(cliente, post(rota).content(pedido)).andReturn().getResponse().getStatus();
+                }));
+            assertThat(java.util.List.of(respostas.get(0).get(), respostas.get(1).get())).containsExactlyInAnyOrder(201, 409);
+        }
+        var lista = corpo(chamar(pro, get(rota + "/meus")).andExpect(status().isOk()));
+        assertThat(lista.get("totalElements").asLong()).isOne();
+        long reserva = lista.at("/content/0/id").asLong();
+        String cancelar = rota + "/" + reserva + "/cancelar";
+        chamar(conta("CLIENTE"), patch(cancelar)).andExpect(status().isNotFound());
+        chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
+        chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
+        long nova = corpo(chamar(primeiro, post(rota).content(pedido)).andExpect(status().isCreated())).get("id").asLong();
+        db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
+        chamar(primeiro, patch(rota + "/" + nova + "/cancelar")).andExpect(status().isConflict());
+        chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void consultaHorariosPorServicoNoFusoDoProfissional() throws Exception {
         String pro = conta("PROFISSIONAL");
         long id = publicar(pro);
