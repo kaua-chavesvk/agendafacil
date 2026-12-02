@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getAccount, login, register } from '../auth/api';
-import { getToken, setToken } from '../auth/session';
+import { getSessionMarker, setSessionMarker } from '../auth/session';
 import { AppRoutes } from './AppRoutes';
 
 vi.mock('../auth/api', () => ({
   login: vi.fn(),
+  endSession: vi.fn(),
   register: vi.fn(),
   getAccount: vi.fn(),
 }));
@@ -25,7 +26,7 @@ function renderRoute(path: string) {
 }
 
 afterEach(() => {
-  setToken(null);
+  setSessionMarker(null);
   vi.resetAllMocks();
 });
 
@@ -50,14 +51,14 @@ describe('Acesso ao AgendaFácil', () => {
       email: 'ana@example.test',
       perfil: 'CLIENTE',
     } as const;
-    vi.mocked(register).mockResolvedValue(account);
+    vi.mocked(register).mockResolvedValue(undefined);
     renderRoute('/cadastro');
     await user.type(screen.getByLabelText(/nome completo/i), account.nome);
     await user.type(screen.getByLabelText(/e-mail/i), account.email);
     await user.type(screen.getByLabelText(/senha/i), 'senha-segura');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(
-      await screen.findByText('Conta criada. Entre para continuar.'),
+      await screen.findByText('Cadastro recebido. Entre com suas credenciais.'),
     ).toBeVisible();
     expect(register).toHaveBeenCalledWith(
       {
@@ -72,11 +73,7 @@ describe('Acesso ao AgendaFácil', () => {
 
   it('acessa a conta após entrar e fecha a sessão ao sair', async () => {
     const user = userEvent.setup();
-    vi.mocked(login).mockResolvedValue({
-      token: 'test-token',
-      tipo: 'Bearer',
-      expiraEmSegundos: 3600,
-    });
+    vi.mocked(login).mockResolvedValue(undefined);
     vi.mocked(getAccount).mockResolvedValue({
       id: 1,
       nome: 'Ana Silva',
@@ -88,12 +85,12 @@ describe('Acesso ao AgendaFácil', () => {
     await user.type(screen.getByLabelText(/senha/i), 'senha-segura');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Ana Silva')).toBeVisible();
-    expect(getToken()).toBe('test-token');
+    expect(getSessionMarker()).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Sair' }));
     expect(
       await screen.findByRole('heading', { name: 'Entre na sua conta' }),
     ).toBeVisible();
-    expect(getToken()).toBeNull();
+    expect(getSessionMarker()).toBeNull();
   });
 
   it('mostra o erro do servidor sem iniciar uma sessão', async () => {
@@ -109,6 +106,6 @@ describe('Acesso ao AgendaFácil', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'E-mail ou senha incorretos.',
     );
-    expect(getToken()).toBeNull();
+    expect(getSessionMarker()).toBeNull();
   });
 });

@@ -31,12 +31,13 @@ Com Docker e o plugin Docker Compose disponíveis, execute na raiz do projeto:
 
 ```sh
 docker compose config --quiet
-docker compose up -d --wait --wait-timeout 90
+docker compose up --build -d --wait --wait-timeout 90
 docker compose ps
 ```
 
 | Serviço | Endereço local padrão |
 | --- | --- |
+| Aplicação completa | `http://127.0.0.1:8081` |
 | PostgreSQL | `127.0.0.1:5432` |
 | Mailpit SMTP | `127.0.0.1:1025` |
 | Mailpit web | `http://127.0.0.1:8025` |
@@ -52,7 +53,7 @@ curl.exe --fail http://127.0.0.1:8025/api/v1/messages
 
 No Linux ou macOS, use `curl` no lugar de `curl.exe`. A consulta deve retornar `1` e a API do Mailpit deve retornar JSON. Se você alterou o usuário, o banco ou a porta, use os valores do seu `.env`.
 
-O GitHub Actions executa uma consulta autenticada no PostgreSQL e confirma que o Mailpit recebe e lista uma mensagem enviada por SMTP.
+A CI constrói as duas imagens, testa o acesso à API pelo Nginx e verifica o envio de e-mail pelo Spring ao Mailpit. O ambiente de produção do GitHub Actions usa um segredo `VERCEL_TOKEN` com acesso ao projeto e as variáveis `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` para publicar o commit da branch main após a aprovação dos três jobs.
 
 Use `docker compose down` para parar o ambiente e conservar os dados do PostgreSQL.
 
@@ -82,15 +83,18 @@ npm ci
 npm run dev
 ```
 
-Abra [http://localhost:5173](http://localhost:5173). Cadastre-se como cliente ou profissional e use as mesmas credenciais para entrar. A área **Minha conta** exige uma sessão válida. O botão **Sair** encerra a sessão no navegador.
+Abra [http://localhost:5173](http://localhost:5173). Cadastre-se como cliente ou profissional e use as mesmas credenciais para entrar. A área **Minha conta** exige uma sessão válida. O botão **Sair** revoga a sessão no servidor.
 
 ### API e testes de autenticação
 
 | Método e caminho | Comportamento |
 | --- | --- |
-| `POST /api/auth/registro` | Recebe `nome`, `email`, `senha` e `perfil` (`CLIENTE` ou `PROFISSIONAL`). Retorna `201`, `400` para dados inválidos ou `409` para e-mail em uso. |
-| `POST /api/auth/login` | Recebe `email` e `senha`. Retorna `200` com `token`, `tipo` e `expiraEmSegundos`, `400` para dados inválidos ou `401` para credenciais incorretas. |
-| `GET /api/auth/me` | Retorna o perfil com `Authorization: Bearer <token>`. Sem um token válido, retorna `401`. |
+| `POST /api/auth/registro` | Recebe `nome`, `email`, `senha` e `perfil` (`CLIENTE` ou `PROFISSIONAL`). Retorna `202` para cadastros válidos, inclusive quando o e-mail já existe. |
+| `POST /api/auth/login` | Recebe `email` e `senha`. Retorna `204` e define um cookie HttpOnly com SameSite=Strict e Secure em produção, `400` para dados inválidos ou `401` para credenciais incorretas. |
+| `GET /api/auth/me` | Retorna o perfil associado ao cookie de sessão ou `401`. |
+| `POST /api/auth/logout` | Revoga a sessão e expira o cookie. |
+
+Envie o cabeçalho `X-Agenda-Request: 1` nas operações de escrita. Login e cadastro aceitam até 10 tentativas por e-mail e 100 por endereço de origem em cada janela de 15 minutos, por operação. Ao exceder o limite, a API retorna 429.
 
 O JWT dura uma hora por padrão. Para alterar a duração, configure `JWT_TTL` em formato ISO 8601 (por exemplo, `PT30M`). O perfil `prod` exige a chave JWT e as três variáveis de conexão ao banco. O proxy do Vite encaminha `/api` à porta 8080 no desenvolvimento. Em uma implantação, sirva a API e o front-end sob a mesma origem HTTPS e encaminhe as rotas do React para `index.html`.
 
@@ -100,7 +104,7 @@ Na raiz do projeto, rode `mvn -f backend/pom.xml verify` para testar a API com u
 
 Uma conta do tipo **Profissional**, inclusive uma criada antes desta etapa, pode acessar **Área profissional**, preencher a especialidade e publicar seu perfil. Todos os usuários autenticados podem consultar os perfis publicados e seus serviços em **Profissionais**. A apresentação é opcional. A exclusão de um perfil também exclui seus serviços, períodos semanais e bloqueios, e preserva a conta de acesso.
 
-Na área profissional, cadastre um serviço com nome, duração em minutos e preço em reais. Em **Disponibilidade semanal**, adicione os períodos no horário de São Paulo e selecione **Salvar semana**. Um dia comporta vários períodos que podem se tocar nas extremidades. A API rejeita sobreposições e preserva a semana anterior em caso de erro. Os bloqueios descrevem exceções com início e fim específicos. O navegador exibe essas datas no fuso do dispositivo.
+Na área profissional, cadastre um serviço com nome, duração em minutos e preço em reais. Em **Disponibilidade semanal**, adicione os períodos no fuso IANA cadastrado no perfil (padrão `America/Sao_Paulo`) e selecione **Salvar semana**. Um dia comporta vários períodos que podem se tocar nas extremidades. A API rejeita sobreposições e preserva a semana anterior em caso de erro. Os bloqueios descrevem exceções com início e fim específicos. O formulário interpreta e exibe essas datas no fuso do profissional. No fim de um período semanal, 00:00 representa a meia-noite do dia seguinte.
 
 | Métodos | Caminho após `/api/profissionais` | Uso |
 | --- | --- | --- |
@@ -112,4 +116,4 @@ Na área profissional, cadastre um serviço com nome, duração em minutos e pre
 | GET, POST | `/me/bloqueios` | Listar ou criar exceções com `inicio` e `fim` em ISO 8601 com fuso e `motivo`. |
 | PUT, DELETE | `/me/bloqueios/{id}` | Editar ou excluir um bloqueio próprio. |
 
-As listas de profissionais, serviços e bloqueios recebem `page` (começando por zero) e `size`. Os caminhos sob `/me` exigem perfil PROFISSIONAL. A API retorna 400 para dados inválidos, 401 para sessão inválida, 403 para perfil sem permissão e 404 para recurso inexistente ou de outro titular nas operações de gestão.
+As listas de profissionais, serviços e bloqueios recebem `page` (começando por zero) e `size` (até 100). Os caminhos sob `/me` exigem perfil PROFISSIONAL. A API retorna 400 para dados inválidos, 401 para sessão inválida, 403 para perfil sem permissão e 404 para recurso inexistente ou de outro titular nas operações de gestão.

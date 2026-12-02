@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { privateApi } from '../../api/http';
-import { useToken } from '../../auth/session';
+import { useSessionMarker } from '../../auth/session';
 
 export type Perfil = {
   id: number;
   nome: string;
   especialidade: string;
   bio: string;
+  fuso: string;
 };
 export type Servico = {
   id: number;
@@ -31,7 +32,7 @@ export const reais = new Intl.NumberFormat('pt-BR', {
 });
 
 export function useRecurso<T>(path: string) {
-  const token = useToken();
+  const token = useSessionMarker();
   return useQuery({
     queryKey: ['catalogo', token, path],
     retry: false,
@@ -50,7 +51,7 @@ type Alteracao = {
 
 export function useAlteracao(aoSalvar?: () => void) {
   const client = useQueryClient();
-  const token = useToken();
+  const token = useSessionMarker();
   return useMutation({
     mutationFn: (config: Alteracao) => privateApi.request(config),
     onSuccess: async () => {

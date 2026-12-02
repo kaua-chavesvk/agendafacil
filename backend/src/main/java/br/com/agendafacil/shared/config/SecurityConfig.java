@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import java.util.Set;
 
 @Configuration
 public class SecurityConfig {
@@ -30,7 +31,9 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwt,
         UsuarioRepository usuarios, ObjectMapper json) throws Exception {
         return http
-            .csrf(AbstractHttpConfigurer::disable)
+            .csrf(csrf -> csrf.requireCsrfProtectionMatcher(req ->
+                !Set.of("GET", "HEAD", "OPTIONS").contains(req.getMethod())
+                && !"1".equals(req.getHeader("X-Agenda-Request"))))
             .requestCache(AbstractHttpConfigurer::disable)
             .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(rotas -> rotas
@@ -40,7 +43,6 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .exceptionHandling(erros -> erros
                 .authenticationEntryPoint((request, response, exception) -> {
-                    response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
                     escrever(json, response, 401,
                         new ErroApi("NAO_AUTENTICADO", "Entre para acessar esta página."));
                 })

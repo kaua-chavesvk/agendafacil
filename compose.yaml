@@ -1,6 +1,32 @@
 name: agendafacil
 
 services:
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-agendafacil}
+      DATABASE_USER: ${POSTGRES_USER:-agendafacil}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-agendafacil_dev}
+      JWT_SECRET: ${JWT_SECRET:-YWdlbmRhZmFjaWwtYXBlbmFzLWRlc2Vudm9sdmltZW50by0wMQ==}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_TEST_CONNECTION: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:8080"
+    volumes:
+      - ./frontend/api-compose.inc:/etc/nginx/agenda-api.inc:ro
+    depends_on:
+      - backend
+
   postgres:
     image: postgres:17-alpine
     environment:

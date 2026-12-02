@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
+import jakarta.servlet.http.Cookie;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -49,7 +50,7 @@ class CatalogoIntegrationTest {
     @Autowired ObjectMapper json;
 
     private ResultActions chamar(String token, MockHttpServletRequestBuilder req) throws Exception {
-        return mvc.perform(req.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON));
+        return mvc.perform(req.cookie(new Cookie("agenda_sessao", token)).header("X-Agenda-Request", "1").contentType(MediaType.APPLICATION_JSON));
     }
 
     private JsonNode corpo(ResultActions resultado) throws Exception {
@@ -59,11 +60,11 @@ class CatalogoIntegrationTest {
     private String conta(String perfil) throws Exception {
         String email = UUID.randomUUID() + "@example.test";
         var registro = Map.of("nome", "Titular", "email", email, "senha", "s3nha-teste", "perfil", perfil);
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-            .content(json.writeValueAsBytes(registro))).andExpect(status().isCreated());
-        return corpo(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/registro").header("X-Agenda-Request", "1").contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsBytes(registro))).andExpect(status().isAccepted());
+        return mvc.perform(post("/api/auth/login").header("X-Agenda-Request", "1").contentType(MediaType.APPLICATION_JSON)
             .content(json.writeValueAsBytes(Map.of("email",email,"senha","s3nha-teste"))))
-            .andExpect(status().isOk())).get("token").asText();
+            .andExpect(status().isNoContent()).andReturn().getResponse().getCookie("agenda_sessao").getValue();
     }
 
     private long publicar(String token) throws Exception {
@@ -103,12 +104,13 @@ class CatalogoIntegrationTest {
         String path = ME + "/disponibilidades";
         String semana = """
             {"faixas":[{"diaSemana":7,"horaInicio":"09:00","horaFim":"11:00"},
-                       {"diaSemana":7,"horaInicio":"11:00","horaFim":"13:00"}]}
+                       {"diaSemana":7,"horaInicio":"11:00","horaFim":"00:00"}]}
             """;
         chamar(pro, put(path).content(semana)).andExpect(status().isOk());
         chamar(pro, put(path).content(semana.replace("\"horaInicio\":\"11:00\"", "\"horaInicio\":\"10:00\"")))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("INTERVALO_INVALIDO"));
         chamar(pro, put(path).content("{\"faixas\":[null]}")).andExpect(status().isBadRequest());
+        chamar(pro, get(path)).andExpect(jsonPath("$.faixas[1].horaFim").value("00:00:00"));
         chamar(pro, get(path)).andExpect(jsonPath("$.faixas[1].horaInicio").value("11:00:00"));
         chamar(pro, put(path).content("{\"faixas\":[]}")).andExpect(status().isOk());
         chamar(pro, get(path)).andExpect(jsonPath("$.faixas").isEmpty());

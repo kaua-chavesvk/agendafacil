@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/http';
 import { login } from './api';
 import { loginSchema, type Login } from './schema';
-import { setToken } from './session';
+import { setSessionMarker } from './session';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -21,8 +21,8 @@ export function LoginPage() {
   });
   const mutation = useMutation({
     mutationFn: login,
-    onSuccess: ({ token }) => {
-      setToken(token);
+    onSuccess: () => {
+      setSessionMarker(crypto.randomUUID());
       navigate('/conta', { replace: true });
     },
   });
@@ -41,7 +41,9 @@ export function LoginPage() {
         onSubmit={handleSubmit((data) => mutation.mutate(data))}
       >
         {state?.registered && !mutation.isError && (
-          <Alert severity="success">Conta criada. Entre para continuar.</Alert>
+          <Alert severity="success">
+            Cadastro recebido. Entre com suas credenciais.
+          </Alert>
         )}
         {mutation.isError && (
           <Alert severity="error">{errorMessage(mutation.error)}</Alert>

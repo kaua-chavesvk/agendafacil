@@ -56,7 +56,7 @@ it('preserva o rascunho da semana quando a API rejeita a alteração', async () 
       data: { mensagem: 'Dois períodos se sobrepõem no mesmo dia.' },
     },
   });
-  mostrar(<Disponibilidades />);
+  mostrar(<Disponibilidades fuso="America/Sao_Paulo" />);
   const adicionar = await screen.findByRole('button', {
     name: 'Adicionar período',
   });

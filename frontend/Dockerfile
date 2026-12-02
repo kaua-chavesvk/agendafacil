@@ -6,8 +6,10 @@ COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 RUN npm run build
 
-FROM nginx:stable-alpine
-ENV PORT=80
+FROM nginxinc/nginx-unprivileged:stable-alpine
+ENV PORT=8080
+COPY api-empty.inc /etc/nginx/agenda-api.inc
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+USER 101:101
+EXPOSE 8080

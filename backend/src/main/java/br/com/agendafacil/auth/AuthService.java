@@ -28,7 +28,7 @@ public class AuthService {
         this.hashParaUsuarioAusente = senhas.encode("conta-ausente-agendafacil");
     }
 
-    AuthDtos.Conta registrar(AuthDtos.Registro registro) {
+    void registrar(AuthDtos.Registro registro) {
         if (limiteDaSenhaExcedido(registro.senha())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, new ErroApi(
                 "VALIDACAO", "Revise os dados informados.",
@@ -40,12 +40,11 @@ public class AuthService {
             Perfil.valueOf(registro.perfil().name())
         );
         try {
-            return AuthDtos.Conta.de(usuarios.saveAndFlush(usuario));
+            usuarios.saveAndFlush(usuario);
         } catch (DataIntegrityViolationException exception) {
             if (exception.getCause() instanceof ConstraintViolationException violacao
                 && "uq_usuario_email".equals(violacao.getConstraintName())) {
-                throw new ApiException(HttpStatus.CONFLICT,
-                    new ErroApi("EMAIL_EM_USO", "Já existe uma conta com este e-mail."));
+                return;
             }
             throw exception;
         }

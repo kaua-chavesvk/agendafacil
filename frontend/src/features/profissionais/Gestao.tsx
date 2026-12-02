@@ -20,6 +20,7 @@ function FormPerfil({ perfil }: { perfil: Perfil | null }) {
             data: {
               especialidade: dados.get('especialidade'),
               bio: dados.get('bio'),
+              fuso: dados.get('fuso'),
             },
           });
         }}
@@ -31,6 +32,12 @@ function FormPerfil({ perfil }: { perfil: Perfil | null }) {
             defaultValue={perfil?.especialidade ?? ''}
             required
             slotProps={{ htmlInput: { maxLength: 120 } }}
+          />
+          <TextField
+            label="Fuso horário IANA"
+            name="fuso"
+            required
+            defaultValue={perfil?.fuso ?? 'America/Sao_Paulo'}
           />
           <TextField
             label="Apresentação"
@@ -95,8 +102,8 @@ export function Gestao() {
       {perfil.data && (
         <>
           <Servicos profissionalId={perfil.data.id} />
-          <Disponibilidades />
-          <Bloqueios />
+          <Disponibilidades fuso={perfil.data.fuso} />
+          <Bloqueios fuso={perfil.data.fuso} />
         </>
       )}
     </>

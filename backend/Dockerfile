@@ -8,5 +8,6 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar /app/agendafacil.jar
 ENV SPRING_PROFILES_ACTIVE=prod
-EXPOSE 80
-CMD ["sh", "-c", "exec java -XX:TieredStopAtLevel=1 -Dserver.port=\"${PORT:-80}\" -jar /app/agendafacil.jar"]
+USER 10001:10001
+EXPOSE 8080
+CMD ["sh", "-c", "exec java -XX:TieredStopAtLevel=1 -Dserver.port=\"${PORT:-8080}\" -jar /app/agendafacil.jar"]

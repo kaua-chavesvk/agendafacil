@@ -1,12 +1,13 @@
+import { Diretorio } from '../features/profissionais/Diretorio';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AccountPage } from '../auth/AccountPage';
+import { AccountPage, AreaProfissional, MinhaConta } from '../auth/AccountPage';
 import { AuthLayout } from '../auth/AuthLayout';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
-import { useToken } from '../auth/session';
+import { useSessionMarker } from '../auth/session';
 
 export function AppRoutes() {
-  const token = useToken();
+  const token = useSessionMarker();
 
   return (
     <Routes>
@@ -16,13 +17,13 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/cadastro" element={<RegisterPage />} />
       </Route>
-      {['/conta', '/profissionais', '/gestao'].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={token ? <AccountPage /> : <Navigate to="/login" replace />}
-        />
-      ))}
+      <Route
+        element={token ? <AccountPage /> : <Navigate to="/login" replace />}
+      >
+        <Route path="/conta" element={<MinhaConta />} />
+        <Route path="/gestao" element={<AreaProfissional />} />
+        <Route path="/profissionais" element={<Diretorio />} />
+      </Route>
       <Route
         path="*"
         element={<Navigate to={token ? '/conta' : '/login'} replace />}

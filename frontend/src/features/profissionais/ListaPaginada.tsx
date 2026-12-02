@@ -27,8 +27,14 @@ export function ListaPaginada<T extends { id: number }>({
     );
   const { content, totalPages } = lista.data;
   if (page > 0 && page >= totalPages) {
-    setPage(Math.max(0, totalPages - 1));
-    return null;
+    return (
+      <div className="catalog-actions">
+        <span>Esta página ficou vazia.</span>
+        <Button onClick={() => setPage(Math.max(0, totalPages - 1))}>
+          Voltar à última página
+        </Button>
+      </div>
+    );
   }
   return (
     <>

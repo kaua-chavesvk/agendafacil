@@ -7,9 +7,27 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+import org.springframework.web.ErrorResponse;
+import org.springframework.beans.TypeMismatchException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ErroApi> tratarInesperado(Exception exception) {
+        if (exception instanceof ErrorResponse erro) {
+            return ResponseEntity.status(erro.getStatusCode()).headers(erro.getHeaders())
+                .body(new ErroApi("ERRO_HTTP", "Não foi possível processar a solicitação."));
+        }
+        if (exception instanceof TypeMismatchException)
+            return ResponseEntity.badRequest().body(new ErroApi("VALIDACAO", "Parâmetro inválido."));
+        log.error("Falha ao processar solicitação", exception);
+        return ResponseEntity.internalServerError().body(new ErroApi("ERRO_INTERNO", "Erro interno do servidor."));
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErroApi> tratarApi(ApiException exception) {
         return ResponseEntity.status(exception.status()).body(exception.erro());

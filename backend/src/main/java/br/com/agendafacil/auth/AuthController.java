@@ -12,25 +12,53 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.http.ResponseCookie;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService auth;
 
-    public AuthController(AuthService auth) {
+    private final JwtService jwt;
+    private final LimiteAuth limite;
+    private final boolean seguro;
+
+    public AuthController(AuthService auth, JwtService jwt, LimiteAuth limite,
+        @Value("${app.cookie-secure:true}") boolean seguro) {
+        this.jwt = jwt;
+        this.limite = limite;
+        this.seguro = seguro;
         this.auth = auth;
     }
 
     @PostMapping("/registro")
-    @ResponseStatus(HttpStatus.CREATED)
-    AuthDtos.Conta registrar(@Valid @RequestBody AuthDtos.Registro registro) {
-        return auth.registrar(registro);
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void registrar(@Valid @RequestBody AuthDtos.Registro registro, HttpServletRequest req) {
+        limite.consumir("registro", registro.email(), req.getRemoteAddr());
+        auth.registrar(registro);
     }
 
     @PostMapping("/login")
-    ResponseEntity<AuthDtos.Sessao> entrar(@Valid @RequestBody AuthDtos.Login login) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.entrar(login));
+    ResponseEntity<Void> entrar(@Valid @RequestBody AuthDtos.Login login, HttpServletRequest req) {
+        limite.consumir("login", login.email(), req.getRemoteAddr());
+        var sessao = auth.entrar(login);
+        return cookie(sessao.token(), sessao.expiraEmSegundos());
+    }
+
+    @PostMapping("/logout")
+    ResponseEntity<Void> sair(@CookieValue("agenda_sessao") String token) {
+        jwt.revogar(token);
+        return cookie("", 0);
+    }
+
+    private ResponseEntity<Void> cookie(String valor, long segundos) {
+        var cookie = ResponseCookie.from("agenda_sessao", valor)
+            .path("/api").httpOnly(true).sameSite("Strict").secure(seguro).maxAge(segundos).build();
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore())
+            .header("Set-Cookie", cookie.toString()).build();
     }
 
     @GetMapping("/me")

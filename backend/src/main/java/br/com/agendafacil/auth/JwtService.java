@@ -13,16 +13,20 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.UUID;
 
 @Component
 public class JwtService {
     private static final String EMISSOR = "agendafacil";
 
+    private final JdbcTemplate db;
     private final SecretKey chave;
     private final Duration duracao;
     private final JwtParser parser;
 
-    public JwtService(@Value("${app.jwt.secret}") String segredo, @Value("${app.jwt.ttl}") Duration duracao) {
+    public JwtService(@Value("${app.jwt.secret}") String segredo, @Value("${app.jwt.ttl}") Duration duracao, JdbcTemplate db) {
+        this.db = db;
         if (duracao.toSeconds() < 1) {
             throw new IllegalArgumentException("A duração do JWT deve ser de pelo menos um segundo.");
         }
@@ -33,7 +37,12 @@ public class JwtService {
 
     AuthDtos.Sessao emitir(Long usuarioId) {
         Instant agora = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        var id = UUID.randomUUID();
+        db.update("DELETE FROM sessao WHERE expira <= now()");
+        db.update("INSERT INTO sessao(chave, usuario_id, expira) VALUES (?, ?, ?)", id, usuarioId,
+            java.sql.Timestamp.from(agora.plus(duracao)));
         String token = Jwts.builder()
+            .id(id.toString())
             .issuer(EMISSOR)
             .subject(usuarioId.toString())
             .issuedAt(Date.from(agora))
@@ -48,6 +57,14 @@ public class JwtService {
         if (claims.getExpiration() == null) {
             throw new JwtException("O token não possui data de expiração.");
         }
-        return Long.valueOf(claims.getSubject());
+        if (claims.getId() == null) return null;
+        var id = UUID.fromString(claims.getId());
+        return db.query("SELECT usuario_id FROM sessao WHERE chave = ? AND expira > now()",
+            (rs, row) -> rs.getLong(1), id).stream().findFirst().orElse(null);
+    }
+
+    void revogar(String token) {
+        var claims = parser.parseSignedClaims(token).getPayload();
+        db.update("DELETE FROM sessao WHERE chave = ?", UUID.fromString(claims.getId()));
     }
 }
