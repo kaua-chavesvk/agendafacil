@@ -47,6 +47,7 @@ export function AccountPage() {
       {account.data && (
         <nav className="account-nav" aria-label="Menu da conta">
           <NavLink to="/conta">Minha conta</NavLink>
+          <NavLink to="/reservas">Minhas reservas</NavLink>
           <NavLink to="/profissionais">Profissionais</NavLink>
           {account.data.perfil === 'PROFISSIONAL' && (
             <NavLink to="/gestao">Área profissional</NavLink>

@@ -1,0 +1,113 @@
+package br.com.agendafacil.agendamento;
+
+import br.com.agendafacil.shared.exception.*;
+import br.com.agendafacil.usuario.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/agendamentos")
+public class ReservasController {
+    record Pedido(@NotNull @Positive Long profissionalId, @NotNull @Positive Long servicoId, @NotNull Instant inicio) {}
+    record Reserva(long id, String servico, String profissional, String cliente, String fuso,
+                   Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo) {}
+
+    private final ConsultaHorarios horarios;
+    private final JdbcTemplate db;
+    private final Duration prazo;
+
+    public ReservasController(ConsultaHorarios horarios, JdbcTemplate db,
+            @Value("${app.cancelamento-antecedencia}") Duration prazo) {
+        if (prazo.isNegative()) throw new IllegalArgumentException("Antecedência negativa");
+        this.horarios = horarios;
+        this.db = db;
+        this.prazo = prazo;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public java.util.Map<String, Long> reservar(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Pedido pedido) {
+        if (usuario.getPerfil() != Perfil.CLIENTE)
+            throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Apenas clientes podem reservar.");
+        // A gestão do catálogo usa o mesmo bloqueio no titular do perfil.
+        var fusos = db.query("""
+            SELECT p.fuso FROM profissional p JOIN usuario u ON u.id=p.usuario_id
+            WHERE p.id=? FOR UPDATE OF u
+            """, (rs, i) -> ZoneId.of(rs.getString(1)), pedido.profissionalId());
+        if (fusos.isEmpty()) throw ausente();
+        var data = pedido.inicio().atZone(fusos.getFirst()).toLocalDate();
+        var slot = horarios.listar(pedido.profissionalId(), pedido.servicoId(), data).stream()
+            .filter(h -> h.inicio().equals(pedido.inicio())).findFirst().orElseThrow(ReservasController::ocupado);
+        try {
+            var id = db.queryForObject("""
+                INSERT INTO agendamento(cliente_id,profissional_id,servico_id,inicio,fim,status)
+                VALUES (?,?,?,?,?,'CONFIRMADO') RETURNING id
+                """, Long.class, usuario.getId(), pedido.profissionalId(), pedido.servicoId(),
+                Timestamp.from(slot.inicio()), Timestamp.from(slot.fim()));
+            return java.util.Map.of("id", id);
+        } catch (DataIntegrityViolationException e) {
+            if (e.getMostSpecificCause() instanceof java.sql.SQLException sql && "23P01".equals(sql.getSQLState()))
+                throw ocupado();
+            throw e;
+        }
+    }
+
+    private static final String TITULAR = """
+        FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
+        JOIN servico s ON s.id=a.servico_id JOIN usuario titular ON titular.id=p.usuario_id
+        JOIN usuario cliente ON cliente.id=a.cliente_id WHERE (a.cliente_id=? OR p.usuario_id=?)
+        """;
+
+    @GetMapping("/meus")
+    @Transactional(readOnly = true)
+    public Page<Reserva> meus(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
+        long id = usuario.getId();
+        long total = db.queryForObject("SELECT count(*) " + TITULAR, Long.class, id, id);
+        var reservas = db.query("SELECT a.id, s.nome, titular.nome, cliente.nome, p.fuso, a.inicio, a.fim, a.status "
+            + TITULAR + " ORDER BY a.inicio DESC, a.id DESC LIMIT ? OFFSET ?", (rs, i) -> {
+                var inicio = rs.getTimestamp(6).toInstant();
+                return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                    inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)));
+            }, id, id, pagina.getPageSize(), pagina.getOffset());
+        return new PageImpl<>(reservas, pagina, total);
+    }
+
+    @PatchMapping("/{id}/cancelar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id) {
+        record Estado(Instant inicio, String status) {}
+        List<Estado> atual = db.query("SELECT a.inicio,a.status " + TITULAR + " AND a.id=? FOR UPDATE OF a",
+            (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2)), usuario.getId(), usuario.getId(), id);
+        if (atual.isEmpty()) throw ausente();
+        var reserva = atual.getFirst();
+        if (reserva.status().equals("CANCELADO")) return;
+        if (reserva.status().equals("CONCLUIDO") || Instant.now().isAfter(reserva.inicio().minus(prazo)))
+            throw erro(HttpStatus.CONFLICT, "CANCELAMENTO_INDISPONIVEL", "O prazo de cancelamento terminou.");
+        db.update("UPDATE agendamento SET status='CANCELADO', versao=versao+1 WHERE id=?", id);
+    }
+
+    private static ApiException ocupado() {
+        return erro(HttpStatus.CONFLICT, "HORARIO_INDISPONIVEL", "Este horário já não está disponível. Escolha outro.");
+    }
+
+    private static ApiException ausente() {
+        return erro(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Registro não encontrado.");
+    }
+
+    private static ApiException erro(HttpStatus status, String codigo, String mensagem) {
+        return new ApiException(status, new ErroApi(codigo, mensagem));
+    }
+}

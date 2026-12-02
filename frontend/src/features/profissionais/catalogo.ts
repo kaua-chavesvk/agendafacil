@@ -44,7 +44,7 @@ export function useRecurso<T>(path: string) {
 }
 
 type Alteracao = {
-  method: 'post' | 'put' | 'delete';
+  method: 'post' | 'put' | 'patch' | 'delete';
   url: string;
   data?: unknown;
 };
