@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class ReservasController {
     record Pedido(@NotNull @Positive Long profissionalId, @NotNull @Positive Long servicoId, @NotNull Instant inicio) {}
     record Reserva(long id, String servico, String profissional, String cliente, String fuso,
-                   Instant inicio, Instant fim, String status, Instant cancelarAte) {}
+                   Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo) {}
 
     private final ConsultaHorarios horarios;
     private final JdbcTemplate db;
@@ -79,7 +79,7 @@ public class ReservasController {
             + TITULAR + " ORDER BY a.inicio DESC, a.id DESC LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                    inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo));
+                    inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)));
             }, id, id, pagina.getPageSize(), pagina.getOffset());
         return new PageImpl<>(reservas, pagina, total);
     }

@@ -15,6 +15,7 @@ type Reserva = {
   fim: string;
   status: 'CONFIRMADO' | 'CANCELADO' | 'CONCLUIDO' | 'PENDENTE';
   cancelarAte: string;
+  dentroDoPrazo: boolean;
 };
 
 const situacoes = {
@@ -46,7 +47,7 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
         {formato.format(new Date(reserva.fim))} ({reserva.fuso})
       </p>
       {ativa && <p>Cancelamento até {formato.format(limite)}.</p>}
-      {ativa && limite.getTime() >= Date.now() && (
+      {ativa && reserva.dentroDoPrazo && (
         <Button
           disabled={cancelar.isPending}
           onClick={() => {
