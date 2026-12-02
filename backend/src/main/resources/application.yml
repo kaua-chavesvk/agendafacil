@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: agendafacil
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    ttl: ${JWT_TTL:PT1H}

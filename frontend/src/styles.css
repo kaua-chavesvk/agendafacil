@@ -1,0 +1,268 @@
+:root {
+  color: #2e2029;
+  background: #fff8f3;
+  font-synthesis: none;
+}
+
+#root {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 5vw, 72px);
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.1fr) minmax(300px, 1fr);
+  width: min(100%, 980px);
+  min-height: 600px;
+  overflow: hidden;
+  background: #fffdfb;
+  border: 1px solid #ebded9;
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(76, 42, 61, 0.08);
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: clamp(28px, 5vw, 66px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #533249;
+  font-size: 1.125rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: #633a52;
+  border-radius: 10px;
+}
+
+.brand-mark span {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #fff8f3;
+  border-radius: 4px;
+  background: linear-gradient(
+    transparent 4px,
+    #fff8f3 4px 5.5px,
+    transparent 5.5px
+  );
+}
+
+.auth-content {
+  margin-block: auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+}
+
+.auth-intro {
+  margin: 12px 0 26px;
+  color: #645560;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form .MuiButton-root {
+  min-height: 44px;
+}
+
+.auth-switch {
+  color: #645560;
+  font-size: 0.9rem;
+}
+
+.auth-switch a {
+  color: #633a52;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.auth-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 66% 36%, #8a5a71, #58334c 74%);
+}
+
+.calendar-art {
+  position: relative;
+  width: 62%;
+  padding: 24% 10% 12%;
+  transform: rotate(-11deg);
+  border-radius: 24px;
+  border-top: 16px solid #f4b7a3;
+  background: #fff2eb;
+  box-shadow:
+    18px 26px 0 #44273e,
+    0 30px 60px #492944;
+}
+
+.calendar-rings {
+  position: absolute;
+  inset: -28px 23% auto;
+  display: flex;
+  justify-content: space-between;
+}
+
+.calendar-rings::before,
+.calendar-rings::after {
+  content: '';
+  width: 12px;
+  height: 30px;
+  border-radius: 8px;
+  background: #643e57;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.calendar-grid span {
+  aspect-ratio: 1;
+  border-radius: 30%;
+  background: #ead9da;
+}
+
+.calendar-grid span:nth-child(3n) {
+  background: #e5bdc3;
+}
+
+.calendar-grid span:nth-child(12) {
+  background: #75465e;
+}
+
+.account-shell {
+  width: min(100%, 850px);
+  align-self: start;
+}
+
+.account-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.account-main {
+  padding: clamp(22px, 5vw, 52px);
+  border: 1px solid #ebded9;
+  border-radius: 24px;
+  background: #fffdfb;
+}
+
+.account-main h1 {
+  margin-bottom: 24px;
+}
+
+.account-details {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+
+.account-details dt {
+  color: #645560;
+  font-size: 0.875rem;
+}
+
+.account-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.account-nav,
+.catalog-actions,
+.week-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.account-nav {
+  margin-bottom: 20px;
+}
+.account-nav a {
+  padding: 8px 14px;
+  color: #633a52;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.account-nav a.active {
+  background: #633a52;
+  color: white;
+}
+.catalog-section {
+  padding: 20px 0;
+  border-top: 1px solid #ebded9;
+}
+.catalog-section h2,
+.catalog-list h2 {
+  margin: 0 0 14px;
+  font-size: 1.3rem;
+}
+.catalog-fields {
+  display: grid;
+  gap: 18px;
+  border: 0;
+  margin: 0;
+  padding: 12px 0;
+  min-width: 0;
+}
+.week-row > .MuiTextField-root {
+  flex: 1 1 120px;
+}
+.catalog-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.catalog-list li {
+  border-bottom: 1px solid #ebded9;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.catalog-list .catalog-list {
+  padding-left: 16px;
+  border-left: 2px solid #ebded9;
+}
+.catalog-list p {
+  margin: 6px 0;
+}
+.bio {
+  white-space: pre-line;
+}
+
+@media (max-width: 740px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+    min-height: 0;
+  }
+
+  .auth-art {
+    display: none;
+  }
+}

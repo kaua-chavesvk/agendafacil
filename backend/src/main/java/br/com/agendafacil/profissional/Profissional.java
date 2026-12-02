@@ -1,0 +1,31 @@
+package br.com.agendafacil.profissional;
+
+import br.com.agendafacil.usuario.Usuario;
+import jakarta.persistence.*;
+
+@Entity
+public class Profissional {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @OneToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
+    private String especialidade;
+    private String bio;
+
+    protected Profissional() {}
+
+    Profissional(Usuario usuario) {
+        this.usuario = usuario;
+    }
+
+    void editar(String especialidade, String bio) {
+        this.especialidade = especialidade.strip();
+        this.bio = bio == null ? "" : bio.strip();
+    }
+
+    public Long getId() { return id; }
+    public String getNome() { return usuario.getNome(); }
+    public String getEspecialidade() { return especialidade; }
+    public String getBio() { return bio; }
+}
