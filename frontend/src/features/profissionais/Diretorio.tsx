@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HorariosLivres } from '../disponibilidade/HorariosLivres';
 import { Button } from '@mui/material';
 import { base, reais, type Perfil, type Servico } from './catalogo';
 import { ListaPaginada } from './ListaPaginada';
@@ -23,6 +24,7 @@ function Ficha({ perfil }: { perfil: Perfil }) {
               <p>
                 {s.duracaoMinutos} min · {reais.format(s.preco)}
               </p>
+              <HorariosLivres perfil={perfil} servicoId={s.id} />
             </>
           )}
         />

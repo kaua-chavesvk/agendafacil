@@ -74,6 +74,25 @@ class CatalogoIntegrationTest {
     }
 
     @Test
+    void consultaHorariosPorServicoNoFusoDoProfissional() throws Exception {
+        String pro = conta("PROFISSIONAL");
+        long id = publicar(pro);
+        long servico = corpo(chamar(pro, post(ME + "/servicos").content(SERVICO))).get("id").asLong();
+        var domingo = java.time.LocalDate.now().plusWeeks(2)
+            .with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.SUNDAY));
+        chamar(pro, put(ME + "/disponibilidades").content("""
+            {"faixas":[{"diaSemana":7,"horaInicio":"09:00","horaFim":"11:00"}]}
+            """)).andExpect(status().isOk());
+        var inicio = domingo.atTime(9, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
+        chamar(pro, post(ME + "/bloqueios").content(json.writeValueAsBytes(Map.of(
+            "inicio", inicio, "fim", inicio.plusSeconds(900), "motivo", "Intervalo")))).andExpect(status().isCreated());
+        String url = BASE + "/" + id + "/horarios-disponiveis?data=" + domingo + "&servicoId=" + servico;
+        chamar(conta("CLIENTE"), get(url + "&size=1")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].inicio").value(inicio.plusSeconds(900).toString()));
+    }
+
+    @Test
     void publicaEditaEExcluiPerfilEServicosSemExcluirConta() throws Exception {
         String pro = conta("PROFISSIONAL");
         String cliente = conta("CLIENTE");
