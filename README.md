@@ -2,6 +2,25 @@
 
 Plataforma de agendamento para clientes e profissionais. A aplicação inclui cadastro, login, catálogo de profissionais e gestão de serviços e horários.
 
+![Tela de acesso do AgendaFácil](docs/login.png)
+
+## Sobre o projeto
+
+Um profissional pode publicar sua especialidade, definir o preço e a duração de cada serviço e configurar os períodos em que atende. O cliente entra no catálogo para comparar as opções. A API valida a titularidade de cada alteração e rejeita períodos semanais sobrepostos. O cálculo de vagas e a reserva de atendimentos fazem parte da próxima fase.
+
+| Camada | Tecnologias |
+| --- | --- |
+| Interface | React, TypeScript, Material UI e TanStack Query |
+| API | Java 21, Spring Boot, Spring Security e JWT |
+| Persistência | PostgreSQL, JPA e migrações Flyway |
+| Validação automatizada | MockMvc, Testcontainers, Vitest e GitHub Actions |
+
+## Implantação na Vercel
+
+O arquivo `vercel.json` na raiz configura dois serviços. O caminho `/api/*` atende a API Java. Os demais caminhos carregam o front-end React, inclusive ao abrir diretamente uma página da aplicação.
+
+O serviço Java usa o perfil `prod` e requer um PostgreSQL persistente. Configure `DATABASE_URL` (URL JDBC com TLS), `DATABASE_USER`, `DATABASE_PASSWORD` e `JWT_SECRET` (chave aleatória de pelo menos 32 bytes em Base64) nas variáveis do ambiente de produção. O Flyway cria o esquema ao iniciar.
+
 ## Ambiente local
 
 Com Docker e o plugin Docker Compose disponíveis, execute na raiz do projeto:
