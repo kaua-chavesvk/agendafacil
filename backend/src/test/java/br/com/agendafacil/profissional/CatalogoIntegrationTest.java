@@ -48,6 +48,7 @@ class CatalogoIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     private ResultActions chamar(String token, MockHttpServletRequestBuilder req) throws Exception {
         return mvc.perform(req.cookie(new Cookie("agenda_sessao", token)).header("X-Agenda-Request", "1").contentType(MediaType.APPLICATION_JSON));
@@ -90,6 +91,17 @@ class CatalogoIntegrationTest {
         chamar(conta("CLIENTE"), get(url + "&size=1")).andExpect(status().isOk())
             .andExpect(jsonPath("$.totalElements").value(2))
             .andExpect(jsonPath("$.content[0].inicio").value(inicio.plusSeconds(900).toString()));
+        String cliente = conta("CLIENTE");
+        long clienteId = corpo(chamar(cliente, get("/api/auth/me"))).get("id").asLong();
+        long reserva = db.queryForObject("""
+            INSERT INTO agendamento (profissional_id, cliente_id, servico_id, inicio, fim, status)
+            VALUES (?, ?, ?, ?, ?, 'CONFIRMADO') RETURNING id
+            """, Long.class, id, clienteId, servico, java.sql.Timestamp.from(inicio.plusSeconds(900)),
+            java.sql.Timestamp.from(inicio.plusSeconds(3600)));
+        chamar(cliente, get(url)).andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].inicio").value(inicio.plusSeconds(3600).toString()));
+        db.update("UPDATE agendamento SET status = 'CANCELADO' WHERE id = ?", reserva);
+        chamar(cliente, get(url)).andExpect(jsonPath("$.totalElements").value(2));
     }
 
     @Test

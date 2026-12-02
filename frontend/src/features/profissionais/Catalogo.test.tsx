@@ -23,7 +23,13 @@ it('consulta os serviços somente ao abrir o perfil', async () => {
       status: 200,
       data: {
         content: [
-          { id: 7, nome: 'Ana Lima', especialidade: 'Pilates', bio: '' },
+          {
+            id: 7,
+            nome: 'Ana Lima',
+            especialidade: 'Pilates',
+            bio: '',
+            fuso: 'America/Sao_Paulo',
+          },
         ],
         totalPages: 1,
       },
@@ -43,6 +49,28 @@ it('consulta os serviços somente ao abrir o perfil', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Ver serviços' }));
   expect(await screen.findByText('Aula individual')).toBeVisible();
   expect(get.mock.calls[1][0]).toBe('/profissionais/7/servicos?page=0&size=10');
+  get.mockResolvedValueOnce({
+    status: 200,
+    data: {
+      content: [
+        { inicio: '2030-01-06T12:00:00Z', fim: '2030-01-06T12:50:00Z' },
+      ],
+      totalPages: 1,
+    },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Ver horários livres' }));
+  expect(await screen.findByText(/09:00.*09:50/)).toBeVisible();
+  get.mockResolvedValueOnce({
+    status: 200,
+    data: { content: [], totalPages: 0 },
+  });
+  fireEvent.change(screen.getByLabelText('Data do atendimento'), {
+    target: { value: '2031-02-02' },
+  });
+  expect(
+    await screen.findByText('Nenhum horário livre nesta data.'),
+  ).toBeVisible();
+  expect(get.mock.calls[3][0]).toContain('servicoId=2&data=2031-02-02');
 });
 
 it('preserva o rascunho da semana quando a API rejeita a alteração', async () => {
