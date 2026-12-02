@@ -21,6 +21,8 @@ O arquivo `vercel.json` na raiz configura dois serviços. O caminho `/api/*` ate
 
 O serviço Java usa o perfil `prod` e requer um PostgreSQL persistente. Configure `DATABASE_URL` (URL JDBC com TLS), `DATABASE_USER`, `DATABASE_PASSWORD` e `JWT_SECRET` (chave aleatória de pelo menos 32 bytes em Base64) nas variáveis do ambiente de produção. O Flyway cria o esquema ao iniciar.
 
+Na integração Neon da Vercel, conecte o banco ao ambiente Production com o prefixo `AGENDA`. A aplicação também lê as variáveis `AGENDA_PGHOST`, `AGENDA_PGDATABASE`, `AGENDA_PGUSER` e `AGENDA_PGPASSWORD` fornecidas pela integração e usa TLS. Nesse caso, basta configurar a chave JWT separadamente.
+
 ## Ambiente local
 
 Com Docker e o plugin Docker Compose disponíveis, execute na raiz do projeto:
