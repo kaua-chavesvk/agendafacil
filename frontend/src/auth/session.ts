@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 const storageKey = 'agendafacil.sessionMarker';
 sessionStorage.removeItem('agendafacil.accessToken');
 const listeners = new Set<() => void>();
-let token = window.localStorage.getItem(storageKey);
+let token = window.localStorage?.getItem(storageKey) ?? null;
 
 export function getSessionMarker() {
   return token;
@@ -11,15 +11,15 @@ export function getSessionMarker() {
 
 export function setSessionMarker(value: string | null) {
   if (value === token) return;
-  if (value === null) window.localStorage.removeItem(storageKey);
-  else window.localStorage.setItem(storageKey, value);
+  if (value === null) window.localStorage?.removeItem(storageKey);
+  else window.localStorage?.setItem(storageKey, value);
   token = value;
   listeners.forEach((listener) => listener());
 }
 
 window.addEventListener('storage', (event) => {
   if (event.key === storageKey || event.key === null) {
-    token = window.localStorage.getItem(storageKey);
+    token = window.localStorage?.getItem(storageKey) ?? null;
     listeners.forEach((listener) => listener());
   }
 });

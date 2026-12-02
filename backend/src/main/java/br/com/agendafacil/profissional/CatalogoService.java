@@ -2,14 +2,10 @@ package br.com.agendafacil.profissional;
 
 import static br.com.agendafacil.profissional.CatalogoDtos.*;
 
-import br.com.agendafacil.disponibilidade.*;
-import br.com.agendafacil.servico.*;
 import br.com.agendafacil.usuario.Usuario;
 import br.com.agendafacil.shared.exception.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
