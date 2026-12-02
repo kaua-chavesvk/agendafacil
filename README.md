@@ -129,3 +129,30 @@ A rota autenticada `GET /api/profissionais/{id}/horarios-disponiveis?data=2030-0
 No catálogo, escolha **Reservar** ao lado do horário. Cliente e profissional acompanham seus atendimentos em **Minhas reservas**. O cancelamento libera o horário. O prazo padrão é de duas horas antes do início e pode ser ajustado com `CANCELAMENTO_ANTECEDENCIA` (exemplo: `PT4H`).
 
 A API recebe `profissionalId`, `servicoId` e `inicio` em `POST /api/agendamentos`. Consulte `GET /api/agendamentos/meus` e cancele com `PATCH /api/agendamentos/{id}/cancelar`. Dois pedidos concorrentes pelo mesmo horário resultam em uma confirmação (201) e um conflito (409).
+
+### Agenda do profissional
+
+Em **Minha agenda**, alterne entre **Dia** e **Semana**. O calendário usa o fuso IANA cadastrado no perfil, destaca o expediente e mostra bloqueios e reservas. Clique em uma reserva para consultar o cliente e o serviço. Após o término, o profissional pode selecionar **Concluir atendimento**. A agenda atualiza ao recuperar o foco e a cada minuto.
+
+| Operação | Requisição | Resposta |
+| --- | --- | --- |
+| Consultar calendário próprio | `GET /api/profissionais/me/agenda?inicio=2030-01-06T00:00:00Z&fim=2030-01-13T00:00:00Z` | Eventos sobrepostos ao período, com início inclusivo e fim exclusivo. Reservas canceladas são omitidas. |
+| Concluir atendimento | `PATCH /api/agendamentos/{id}/concluir` | 204 ao concluir ou repetir a operação. 403 para clientes, 404 para reserva de outro titular e 409 para reserva futura ou cancelada. |
+
+### Lembretes
+
+O processo Spring verifica as reservas confirmadas das próximas 24 horas a cada 15 minutos. Envia a data no fuso do profissional e registra a entrega ao SMTP no PostgreSQL. Transações concorrentes pulam registros em processamento. Uma falha no SMTP deixa a reserva elegível para uma nova tentativa. Se o processo cair entre a aceitação pelo SMTP e o commit, uma nova tentativa poderá repetir a mensagem.
+
+O Compose usa Mailpit. Veja as mensagens em [localhost:8025](http://localhost:8025). Para entrega externa, configure um processo Spring sempre ativo, um remetente autorizado em `LEMBRETES_REMETENTE` e o servidor SMTP com as variáveis `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` e as opções de TLS do provedor. Ative com `LEMBRETES_ATIVOS=true`. O envio em produção fica desativado por padrão. O agendador exige um processo em execução mesmo quando o site está sem tráfego.
+
+### Teste de ponta a ponta
+
+Com a aplicação de teste rodando via Compose, execute na pasta `frontend`:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+O teste usa duas sessões independentes de navegador, cria contas fictícias, reserva pelo catálogo, abre o atendimento na agenda profissional e verifica que o cancelamento libera o horário. Use `AGENDA_E2E_URL` para alterar o endereço local padrão `http://127.0.0.1:8081`.

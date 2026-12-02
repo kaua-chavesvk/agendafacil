@@ -50,7 +50,10 @@ export function AccountPage() {
           <NavLink to="/reservas">Minhas reservas</NavLink>
           <NavLink to="/profissionais">Profissionais</NavLink>
           {account.data.perfil === 'PROFISSIONAL' && (
-            <NavLink to="/gestao">Área profissional</NavLink>
+            <>
+              <NavLink to="/agenda">Minha agenda</NavLink>
+              <NavLink to="/gestao">Área profissional</NavLink>
+            </>
           )}
         </nav>
       )}

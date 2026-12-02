@@ -99,6 +99,25 @@ public class ReservasController {
         db.update("UPDATE agendamento SET status='CANCELADO', versao=versao+1 WHERE id=?", id);
     }
 
+    @PatchMapping("/{id}/concluir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void concluir(@AuthenticationPrincipal Usuario usuario, @PathVariable long id) {
+        if (usuario.getPerfil() != Perfil.PROFISSIONAL)
+            throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Somente o profissional pode concluir o atendimento.");
+        record Estado(String status, Instant fim) {}
+        var estados = db.query("""
+            SELECT a.status,a.fim FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
+            WHERE a.id=? AND p.usuario_id=? FOR UPDATE OF a
+            """, (rs,i) -> new Estado(rs.getString(1), rs.getTimestamp(2).toInstant()), id, usuario.getId());
+        if (estados.isEmpty()) throw ausente();
+        var estado = estados.getFirst();
+        if (estado.status().equals("CONCLUIDO")) return;
+        if (!estado.status().equals("CONFIRMADO") || estado.fim().isAfter(Instant.now()))
+            throw erro(HttpStatus.CONFLICT, "CONCLUSAO_INDISPONIVEL", "Só é possível concluir uma reserva confirmada após o término.");
+        db.update("UPDATE agendamento SET status='CONCLUIDO', versao=versao+1 WHERE id=?", id);
+    }
+
     private static ApiException ocupado() {
         return erro(HttpStatus.CONFLICT, "HORARIO_INDISPONIVEL", "Este horário já não está disponível. Escolha outro.");
     }
