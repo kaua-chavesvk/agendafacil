@@ -21,7 +21,8 @@ privateApi.interceptors.response.use(undefined, (error: unknown) => {
   if (
     axios.isAxiosError(error) &&
     error.response?.status === 401 &&
-    (error.config as { sessionAtStart?: string })?.sessionAtStart === getSessionMarker()
+    (error.config as { sessionAtStart?: string })?.sessionAtStart ===
+      getSessionMarker()
   )
     setSessionMarker(null);
   return Promise.reject(error);
