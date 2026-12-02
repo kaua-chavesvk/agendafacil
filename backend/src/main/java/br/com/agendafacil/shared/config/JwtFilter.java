@@ -14,6 +14,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
 
 final class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwt;
@@ -27,9 +28,9 @@ final class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
         throws ServletException, IOException {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            Long id = verificar(header.substring(7));
+        var cookie = WebUtils.getCookie(request, "agenda_sessao");
+        if (cookie != null) {
+            Long id = verificar(cookie.getValue());
             if (id != null) {
                 usuarios.findById(id).ifPresent(usuario -> {
                     var autoridade = new SimpleGrantedAuthority("ROLE_" + usuario.getPerfil().name());

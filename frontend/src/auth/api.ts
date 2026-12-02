@@ -8,14 +8,16 @@ export type Account = {
   perfil: Registration['perfil'] | 'ADMIN';
 };
 
-type Session = { token: string; tipo: 'Bearer'; expiraEmSegundos: number };
-
 export async function login(credentials: Login) {
-  return (await publicApi.post<Session>('/auth/login', credentials)).data;
+  await publicApi.post('/auth/login', credentials);
+}
+
+export async function endSession() {
+  await privateApi.post('/auth/logout');
 }
 
 export async function register(account: Registration) {
-  return (await publicApi.post<Account>('/auth/registro', account)).data;
+  await publicApi.post('/auth/registro', account);
 }
 
 export async function getAccount(signal: AbortSignal) {

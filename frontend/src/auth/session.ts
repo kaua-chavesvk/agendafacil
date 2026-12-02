@@ -1,26 +1,34 @@
 import { useSyncExternalStore } from 'react';
 
-const storageKey = 'agendafacil.accessToken';
+const storageKey = 'agendafacil.sessionMarker';
+sessionStorage.removeItem('agendafacil.accessToken');
 const listeners = new Set<() => void>();
-let token = sessionStorage.getItem(storageKey);
+let token = window.localStorage.getItem(storageKey);
 
-export function getToken() {
+export function getSessionMarker() {
   return token;
 }
 
-export function setToken(value: string | null) {
+export function setSessionMarker(value: string | null) {
   if (value === token) return;
-  if (value === null) sessionStorage.removeItem(storageKey);
-  else sessionStorage.setItem(storageKey, value);
+  if (value === null) window.localStorage.removeItem(storageKey);
+  else window.localStorage.setItem(storageKey, value);
   token = value;
   listeners.forEach((listener) => listener());
 }
+
+window.addEventListener('storage', (event) => {
+  if (event.key === storageKey || event.key === null) {
+    token = window.localStorage.getItem(storageKey);
+    listeners.forEach((listener) => listener());
+  }
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export function useToken() {
-  return useSyncExternalStore(subscribe, getToken);
+export function useSessionMarker() {
+  return useSyncExternalStore(subscribe, getSessionMarker);
 }

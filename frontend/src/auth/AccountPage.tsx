@@ -1,12 +1,12 @@
 import { Alert, Button, CircularProgress } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { NavLink, Navigate, useLocation } from 'react-router-dom';
-import { Diretorio } from '../features/profissionais/Diretorio';
+import { NavLink, Navigate, Outlet, useOutletContext } from 'react-router-dom';
+import { useState } from 'react';
 import { Gestao } from '../features/profissionais/Gestao';
 import { errorMessage } from '../api/http';
 import { Brand } from '../components/Brand';
-import { getAccount, type Account } from './api';
-import { setToken, useToken } from './session';
+import { getAccount, endSession, type Account } from './api';
+import { setSessionMarker, useSessionMarker } from './session';
 
 const profiles: Record<Account['perfil'], string> = {
   CLIENTE: 'Cliente',
@@ -15,8 +15,8 @@ const profiles: Record<Account['perfil'], string> = {
 };
 
 export function AccountPage() {
-  const pathname = useLocation().pathname.replace(/\/+$/, '').toLowerCase();
-  const token = useToken();
+  const [logoutError, setLogoutError] = useState('');
+  const token = useSessionMarker();
   const queryClient = useQueryClient();
   const account = useQuery({
     queryKey: ['conta', token],
@@ -24,8 +24,14 @@ export function AccountPage() {
     retry: false,
   });
 
-  function logout() {
-    setToken(null);
+  async function logout() {
+    try {
+      await endSession();
+    } catch (error) {
+      setLogoutError(errorMessage(error));
+      return;
+    }
+    setSessionMarker(null);
     queryClient.removeQueries({ queryKey: ['conta'] });
     queryClient.removeQueries({ queryKey: ['catalogo'] });
   }
@@ -63,34 +69,42 @@ export function AccountPage() {
             {errorMessage(account.error)}
           </Alert>
         )}
-        {account.data && pathname === '/profissionais' && <Diretorio />}
-        {account.data &&
-          pathname === '/gestao' &&
-          (account.data.perfil === 'PROFISSIONAL' ? (
-            <Gestao />
-          ) : (
-            <Navigate to="/conta" replace />
-          ))}
-        {account.data && pathname === '/conta' && (
-          <>
-            <h1>Minha conta</h1>
-            <dl className="account-details">
-              <div>
-                <dt>Nome</dt>
-                <dd>{account.data.nome}</dd>
-              </div>
-              <div>
-                <dt>E-mail</dt>
-                <dd>{account.data.email}</dd>
-              </div>
-              <div>
-                <dt>Tipo de conta</dt>
-                <dd>{profiles[account.data.perfil]}</dd>
-              </div>
-            </dl>
-          </>
-        )}
+        {logoutError && <Alert severity="error">{logoutError}</Alert>}
+        {account.data && <Outlet context={account.data} />}
       </main>
     </div>
+  );
+}
+
+export function AreaProfissional() {
+  const conta = useOutletContext<Account>();
+  return conta.perfil === 'PROFISSIONAL' ? (
+    <Gestao />
+  ) : (
+    <Navigate to="/conta" replace />
+  );
+}
+
+export function MinhaConta() {
+  const conta = useOutletContext<Account>();
+  return (
+    <>
+      {' '}
+      <h1>Minha conta</h1>
+      <dl className="account-details">
+        <div>
+          <dt>Nome</dt>
+          <dd>{conta.nome}</dd>
+        </div>
+        <div>
+          <dt>E-mail</dt>
+          <dd>{conta.email}</dd>
+        </div>
+        <div>
+          <dt>Tipo de conta</dt>
+          <dd>{profiles[conta.perfil]}</dd>
+        </div>
+      </dl>
+    </>
   );
 }

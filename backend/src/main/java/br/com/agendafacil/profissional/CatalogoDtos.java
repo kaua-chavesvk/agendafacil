@@ -11,11 +11,11 @@ import java.util.List;
 public final class CatalogoDtos {
     private CatalogoDtos() {}
 
-    public record DadosPerfil(@NotBlank @Size(max = 120) String especialidade, @Size(max = 1500) String bio) {}
+    public record DadosPerfil(@NotBlank @Size(max = 120) String especialidade, @Size(max = 1500) String bio, @Size(max = 100) String fuso) {}
 
-    public record Perfil(Long id, String nome, String especialidade, String bio) {
-        static Perfil de(Profissional p) {
-            return new Perfil(p.getId(), p.getNome(), p.getEspecialidade(), p.getBio());
+    public record PerfilPublicado(Long id, String nome, String especialidade, String bio, String fuso) {
+        static PerfilPublicado de(Profissional p) {
+            return new PerfilPublicado(p.getId(), p.getNome(), p.getEspecialidade(), p.getBio(), p.getFuso());
         }
     }
 

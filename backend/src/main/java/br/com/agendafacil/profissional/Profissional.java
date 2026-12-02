@@ -12,6 +12,10 @@ public class Profissional {
     private Usuario usuario;
     private String especialidade;
     private String bio;
+    private String fuso = "America/Sao_Paulo";
+
+    public String getFuso() { return fuso; }
+    void alterarFuso(String fuso) { this.fuso = fuso; }
 
     protected Profissional() {}
 

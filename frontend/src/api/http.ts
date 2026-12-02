@@ -1,25 +1,29 @@
 import axios from 'axios';
-import { getToken, setToken } from '../auth/session';
+import { getSessionMarker, setSessionMarker } from '../auth/session';
 
-export const publicApi = axios.create({ baseURL: '/api', timeout: 10000 });
-export const privateApi = axios.create({ baseURL: '/api', timeout: 10000 });
+export const publicApi = axios.create({
+  baseURL: '/api',
+  timeout: 10000,
+  headers: { 'X-Agenda-Request': '1' },
+});
+export const privateApi = axios.create({
+  baseURL: '/api',
+  timeout: 10000,
+  headers: { 'X-Agenda-Request': '1' },
+});
 
 privateApi.interceptors.request.use((request) => {
-  const token = getToken();
-  if (token) request.headers.set('Authorization', `Bearer ${token}`);
+  Object.assign(request, { sessionAtStart: getSessionMarker() });
   return request;
 });
 
 privateApi.interceptors.response.use(undefined, (error: unknown) => {
-  if (axios.isAxiosError(error) && error.response?.status === 401) {
-    const token = getToken();
-    if (
-      token &&
-      error.config?.headers.get('Authorization') === `Bearer ${token}`
-    ) {
-      setToken(null);
-    }
-  }
+  if (
+    axios.isAxiosError(error) &&
+    error.response?.status === 401 &&
+    (error.config as { sessionAtStart?: string })?.sessionAtStart === getSessionMarker()
+  )
+    setSessionMarker(null);
   return Promise.reject(error);
 });
 

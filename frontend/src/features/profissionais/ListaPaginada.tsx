@@ -1,5 +1,5 @@
 import { Alert, Button, CircularProgress } from '@mui/material';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { errorMessage } from '../../api/http';
 import { useRecurso, type Pagina } from './catalogo';
 
@@ -12,6 +12,11 @@ export function ListaPaginada<T extends { id: number }>({
 }: Props<T>) {
   const [page, setPage] = useState(0);
   const lista = useRecurso<Pagina<T>>(`${path}?page=${page}&size=10`);
+  const paginas = lista.data?.totalPages;
+  useEffect(() => {
+    if (paginas !== undefined && page > 0 && page >= paginas)
+      setPage(Math.max(0, paginas - 1));
+  }, [page, paginas]);
   if (lista.isPending)
     return <CircularProgress size={22} aria-label="Carregando lista" />;
   if (lista.isError || !lista.data)
@@ -27,7 +32,6 @@ export function ListaPaginada<T extends { id: number }>({
     );
   const { content, totalPages } = lista.data;
   if (page > 0 && page >= totalPages) {
-    setPage(Math.max(0, totalPages - 1));
     return null;
   }
   return (

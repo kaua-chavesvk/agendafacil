@@ -120,12 +120,15 @@ function Editor({ semana }: { semana: Semana }) {
   );
 }
 
-export function Disponibilidades() {
+export function Disponibilidades({ fuso }: { fuso: string }) {
   const semana = useRecurso<Semana>(path);
   return (
     <section className="catalog-section">
       <h2>Disponibilidade semanal</h2>
-      <p>Horário de São Paulo.</p>
+      <p>
+        Fuso do profissional: {fuso}. Use 00:00 no fim para encerrar à
+        meia-noite.
+      </p>
       {semana.isPending && <p>Carregando horários…</p>}
       {semana.isError && (
         <Alert

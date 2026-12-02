@@ -1,18 +1,27 @@
+import { Temporal } from '@js-temporal/polyfill';
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
 import { errorMessage } from '../../api/http';
 import { meu, useAlteracao, type Bloqueio } from '../profissionais/catalogo';
 import { ListaPaginada } from '../profissionais/ListaPaginada';
 
-function local(iso?: string) {
-  if (!iso) return '';
-  const data = new Date(iso);
-  return new Date(data.getTime() - data.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-}
-
-export function Bloqueios() {
+export function Bloqueios({ fuso }: { fuso: string }) {
+  const [erroHora, setErroHora] = useState('');
+  function local(iso?: string) {
+    return iso
+      ? Temporal.Instant.from(iso)
+          .toZonedDateTimeISO(fuso)
+          .toPlainDateTime()
+          .toString({ smallestUnit: 'minute' })
+      : '';
+  }
+  function instante(hora: string, original?: string) {
+    if (original && hora === local(original)) return original;
+    return Temporal.PlainDateTime.from(hora)
+      .toZonedDateTime(fuso, { disambiguation: 'reject' })
+      .toInstant()
+      .toString();
+  }
   const path = meu + '/bloqueios';
   const [edicao, editar] = useState<Bloqueio | 'novo' | null>(null);
   const salvar = useAlteracao(() => editar(null));
@@ -20,9 +29,7 @@ export function Bloqueios() {
   return (
     <section className="catalog-section">
       <h2>Bloqueios por data</h2>
-      <p>
-        Fuso do dispositivo: {Intl.DateTimeFormat().resolvedOptions().timeZone}.
-      </p>
+      <p>Fuso do profissional: {fuso}.</p>
       <ListaPaginada<Bloqueio>
         path={path}
         vazio="Nenhum bloqueio cadastrado."
@@ -30,8 +37,8 @@ export function Bloqueios() {
           <>
             <strong>{b.motivo}</strong>
             <p>
-              {new Date(b.inicio).toLocaleString('pt-BR')} até{' '}
-              {new Date(b.fim).toLocaleString('pt-BR')}
+              {new Date(b.inicio).toLocaleString('pt-BR', { timeZone: fuso })}{' '}
+              até {new Date(b.fim).toLocaleString('pt-BR', { timeZone: fuso })}
             </p>
             <div className="catalog-actions">
               <Button
@@ -73,15 +80,22 @@ export function Bloqueios() {
           onSubmit={(e) => {
             e.preventDefault();
             const d = new FormData(e.currentTarget);
-            salvar.mutate({
-              method: pausa ? 'put' : 'post',
-              url: pausa ? path + '/' + pausa.id : path,
-              data: {
-                motivo: d.get('motivo'),
-                inicio: new Date(String(d.get('inicio'))).toISOString(),
-                fim: new Date(String(d.get('fim'))).toISOString(),
-              },
-            });
+            try {
+              setErroHora('');
+              salvar.mutate({
+                method: pausa ? 'put' : 'post',
+                url: pausa ? path + '/' + pausa.id : path,
+                data: {
+                  motivo: d.get('motivo'),
+                  inicio: instante(String(d.get('inicio')), pausa?.inicio),
+                  fim: instante(String(d.get('fim')), pausa?.fim),
+                },
+              });
+            } catch {
+              setErroHora(
+                'Horário ambíguo ou inexistente neste fuso. Escolha outro horário.',
+              );
+            }
           }}
         >
           <fieldset disabled={salvar.isPending} className="catalog-fields">
@@ -116,6 +130,9 @@ export function Bloqueios() {
             </div>
           </fieldset>
         </form>
+      )}
+      {edicao !== null && erroHora && (
+        <Alert severity="error">{erroHora}</Alert>
       )}
       {salvar.isError && (
         <Alert severity="error">{errorMessage(salvar.error)}</Alert>
