@@ -2,6 +2,8 @@
 
 Plataforma de agendamento para clientes e profissionais. A aplicação inclui cadastro, login, catálogo de profissionais e gestão de serviços e horários.
 
+[Abrir o AgendaFácil na Vercel](https://agendafacil-blush.vercel.app)
+
 ![Tela de acesso do AgendaFácil](docs/login.png)
 
 ## Sobre o projeto
