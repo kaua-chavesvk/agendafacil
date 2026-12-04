@@ -103,7 +103,7 @@ Na raiz do projeto, rode `mvn -f backend/pom.xml verify` para testar a API com u
 
 ## Catálogo e gestão profissional
 
-Uma conta do tipo **Profissional**, inclusive uma criada antes desta etapa, pode acessar **Área profissional**, preencher a especialidade e publicar seu perfil. Todos os usuários autenticados podem consultar os perfis publicados e seus serviços em **Profissionais**. A apresentação é opcional. A exclusão de um perfil também exclui seus serviços, períodos semanais e bloqueios, e preserva a conta de acesso.
+Uma conta do tipo **Profissional**, inclusive uma criada antes desta etapa, pode acessar **Área profissional**, preencher a especialidade e publicar seu perfil. Todos os usuários autenticados podem consultar os perfis publicados e seus serviços em **Profissionais**. A apresentação é opcional. Atendimentos em aberto impedem retirar o perfil. Com histórico, a retirada oculta o perfil do catálogo e preserva as reservas. Sem reservas, os dados do perfil podem ser excluídos. A conta de acesso é preservada.
 
 Na área profissional, cadastre um serviço com nome, duração em minutos e preço em reais. Em **Disponibilidade semanal**, adicione os períodos no fuso IANA cadastrado no perfil (padrão `America/Sao_Paulo`) e selecione **Salvar semana**. Um dia comporta vários períodos que podem se tocar nas extremidades. A API rejeita sobreposições e preserva a semana anterior em caso de erro. Os bloqueios descrevem exceções com início e fim específicos. O formulário interpreta e exibe essas datas no fuso do profissional. No fim de um período semanal, 00:00 representa a meia-noite do dia seguinte.
 
@@ -159,3 +159,5 @@ npm run test:e2e
 ```
 
 O teste usa duas sessões independentes de navegador, cria contas fictícias, reserva pelo catálogo, abre o atendimento na agenda profissional e verifica que o cancelamento libera o horário. Use `AGENDA_E2E_URL` para alterar o endereço local padrão `http://127.0.0.1:8081`.
+
+Em **Minha conta**, solicite o código de confirmação e cole o código recebido. Ele vale por 20 minutos. O reenvio fica disponível após 15 minutos. Os lembretes exigem e-mail confirmado, inclusive para contas existentes. Na área profissional, desative serviços com reservas para interromper novas marcações e preservar o histórico.
