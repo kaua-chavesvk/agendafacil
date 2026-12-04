@@ -1,3 +1,4 @@
+import { ConfirmarAcao } from '../../components/ConfirmarAcao';
 import { Alert, Button, CircularProgress, TextField } from '@mui/material';
 import { errorMessage } from '../../api/http';
 import { meu, useAlteracao, useRecurso, type Perfil } from './catalogo';
@@ -9,7 +10,7 @@ function FormPerfil({ perfil }: { perfil: Perfil | null }) {
   const salvar = useAlteracao();
   return (
     <section className="catalog-section">
-      <h2>{perfil ? 'Perfil publicado' : 'Publicar perfil'}</h2>
+      <h2>{perfil?.ativo ? 'Perfil publicado' : 'Publicar perfil'}</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -49,22 +50,15 @@ function FormPerfil({ perfil }: { perfil: Perfil | null }) {
           />
           <div className="catalog-actions">
             <Button type="submit" variant="contained">
-              {perfil ? 'Salvar perfil' : 'Publicar perfil'}
+              {perfil?.ativo ? 'Salvar perfil' : 'Publicar perfil'}
             </Button>
-            {perfil && (
-              <Button
-                color="error"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Excluir o perfil publicado e todos os seus serviços, horários e bloqueios? Sua conta continuará ativa.',
-                    )
-                  )
-                    salvar.mutate({ method: 'delete', url: meu });
-                }}
-              >
-                Excluir perfil
-              </Button>
+            {perfil?.ativo && (
+              <ConfirmarAcao
+                rotulo="Excluir perfil"
+                mensagem="Reservas em aberto impedem a retirada. Com histórico, o perfil sai do catálogo. Sem reservas, o perfil, os serviços, os horários e os bloqueios são excluídos. Sua conta é preservada."
+                ocupado={salvar.isPending}
+                executar={() => salvar.mutate({ method: 'delete', url: meu })}
+              />
             )}
           </div>
         </fieldset>
@@ -101,7 +95,7 @@ export function Gestao() {
       />
       {perfil.data && (
         <>
-          <Servicos profissionalId={perfil.data.id} />
+          <Servicos />
           <Disponibilidades fuso={perfil.data.fuso} />
           <Bloqueios fuso={perfil.data.fuso} />
         </>

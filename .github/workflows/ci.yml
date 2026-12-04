@@ -14,6 +14,9 @@ jobs:
 
       - name: Validar configuração e iniciar serviços
         run: |
+          export JWT_SECRET="$(openssl rand -base64 32)"
+          echo "::add-mask::$JWT_SECRET"
+          echo "JWT_SECRET=$JWT_SECRET" >> "$GITHUB_ENV"
           docker compose config --quiet
           docker compose up --build -d --wait --wait-timeout 90
 

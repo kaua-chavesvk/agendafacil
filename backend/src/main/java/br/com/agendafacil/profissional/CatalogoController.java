@@ -69,6 +69,17 @@ public class CatalogoController {
         return agenda.meusBloqueios(usuario.getId(), pagina);
     }
 
+    @GetMapping("/me/servicos")
+    Page<Oferta> meusServicos(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
+        return ofertas.meusServicos(usuario.getId(), pagina);
+    }
+
+    @PatchMapping("/me/servicos/{id}/ativo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void ativar(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id, @RequestParam boolean ativo) {
+        ofertas.ativar(usuario.getId(), id, ativo);
+    }
+
     @PostMapping("/me/servicos")
     @ResponseStatus(HttpStatus.CREATED)
     Oferta criarServico(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody DadosServico dados) {

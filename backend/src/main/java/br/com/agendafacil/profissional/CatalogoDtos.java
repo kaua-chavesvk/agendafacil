@@ -13,9 +13,9 @@ public final class CatalogoDtos {
 
     public record DadosPerfil(@NotBlank @Size(max = 120) String especialidade, @Size(max = 1500) String bio, @Size(max = 100) String fuso) {}
 
-    public record PerfilPublicado(Long id, String nome, String especialidade, String bio, String fuso) {
+    public record PerfilPublicado(Long id, String nome, String especialidade, String bio, String fuso, boolean ativo) {
         static PerfilPublicado de(Profissional p) {
-            return new PerfilPublicado(p.getId(), p.getNome(), p.getEspecialidade(), p.getBio(), p.getFuso());
+            return new PerfilPublicado(p.getId(), p.getNome(), p.getEspecialidade(), p.getBio(), p.getFuso(), p.isAtivo());
         }
     }
 
@@ -23,9 +23,9 @@ public final class CatalogoDtos {
         @NotNull @Min(1) @Max(1440) Integer duracaoMinutos,
         @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal preco) {}
 
-    public record Oferta(Long id, String nome, Integer duracaoMinutos, BigDecimal preco) {
+    public record Oferta(Long id, String nome, Integer duracaoMinutos, BigDecimal preco, boolean ativo) {
         static Oferta de(Servico s) {
-            return new Oferta(s.getId(), s.getNome(), s.getDuracaoMinutos(), s.getPreco());
+            return new Oferta(s.getId(), s.getNome(), s.getDuracaoMinutos(), s.getPreco(), s.isAtivo());
         }
     }
 

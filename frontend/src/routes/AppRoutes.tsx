@@ -1,6 +1,14 @@
 import { lazy, Suspense } from 'react';
-import { Reservas } from '../features/agendamentos/Reservas';
-import { Diretorio } from '../features/profissionais/Diretorio';
+const Reservas = lazy(() =>
+  import('../features/agendamentos/Reservas').then((m) => ({
+    default: m.Reservas,
+  })),
+);
+const Diretorio = lazy(() =>
+  import('../features/profissionais/Diretorio').then((m) => ({
+    default: m.Diretorio,
+  })),
+);
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccountPage, AreaProfissional, MinhaConta } from '../auth/AccountPage';
 import { AuthLayout } from '../auth/AuthLayout';

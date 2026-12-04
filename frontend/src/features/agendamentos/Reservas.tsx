@@ -1,4 +1,5 @@
-import { Alert, Button } from '@mui/material';
+import { ConfirmarAcao } from '../../components/ConfirmarAcao';
+import { Alert } from '@mui/material';
 import { useOutletContext } from 'react-router-dom';
 import type { Account } from '../../auth/api';
 import { errorMessage } from '../../api/http';
@@ -48,18 +49,17 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
       </p>
       {ativa && <p>Cancelamento até {formato.format(limite)}.</p>}
       {ativa && reserva.dentroDoPrazo && (
-        <Button
-          disabled={cancelar.isPending}
-          onClick={() => {
-            if (window.confirm('Cancelar esta reserva?'))
-              cancelar.mutate({
-                method: 'patch',
-                url: '/agendamentos/' + reserva.id + '/cancelar',
-              });
-          }}
-        >
-          Cancelar reserva
-        </Button>
+        <ConfirmarAcao
+          rotulo="Cancelar reserva"
+          mensagem="O horário ficará disponível para outra reserva."
+          ocupado={cancelar.isPending}
+          executar={() =>
+            cancelar.mutate({
+              method: 'patch',
+              url: '/agendamentos/' + reserva.id + '/cancelar',
+            })
+          }
+        />
       )}
       {cancelar.isError && (
         <Alert severity="error">{errorMessage(cancelar.error)}</Alert>

@@ -107,6 +107,12 @@ class CatalogoIntegrationTest {
         var lista = corpo(chamar(pro, get(rota + "/meus")).andExpect(status().isOk()));
         assertThat(lista.get("totalElements").asLong()).isOne();
         long reserva = lista.at("/content/0/id").asLong();
+        chamar(pro, delete(ME + "/servicos/" + servico)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("SERVICO_COM_RESERVAS"));
+        chamar(pro, delete(ME)).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PERFIL_COM_RESERVAS"));
+        chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=false")).andExpect(status().isNoContent());
+        chamar(primeiro, get(BASE + "/" + id + "/servicos")).andExpect(jsonPath("$.content").isEmpty());
+        chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=true")).andExpect(status().isNoContent());
         String cancelar = rota + "/" + reserva + "/cancelar";
         chamar(conta("CLIENTE"), patch(cancelar)).andExpect(status().isNotFound());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
@@ -120,6 +126,9 @@ class CatalogoIntegrationTest {
         smtp.setPort(mailpit.getMappedPort(1025));
         var lembretes = new br.com.agendafacil.notificacao.Lembretes(db, smtp, transacao, "agenda@example.test");
         db.update("UPDATE agendamento SET inicio=now()+interval '20 minutes', fim=now()+interval '65 minutes' WHERE id=?", reserva);
+        lembretes.enviar();
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isFalse();
+        db.update("UPDATE usuario SET email_verificado=true WHERE id=(SELECT cliente_id FROM agendamento WHERE id=?)", nova);
         lembretes.enviar();
         lembretes.enviar();
         try (var http = java.net.http.HttpClient.newHttpClient()) {
@@ -141,6 +150,10 @@ class CatalogoIntegrationTest {
             .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));
         assertThat(agenda.size()).isOne();
         assertThat(agenda.get(0).get("status").asText()).isEqualTo("CONCLUIDO");
+        chamar(pro, delete(ME)).andExpect(status().isNoContent());
+        chamar(primeiro, get(BASE + "/" + id)).andExpect(status().isNotFound());
+        chamar(pro, get(ME)).andExpect(jsonPath("$.ativo").value(false));
+        chamar(primeiro, get(rota + "/meus")).andExpect(status().isOk());
     }
 
     @Test

@@ -28,6 +28,13 @@ public class ApiExceptionHandler {
         return ResponseEntity.internalServerError().body(new ErroApi("ERRO_INTERNO", "Erro interno do servidor."));
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ResponseEntity<ErroApi> tratarIntegridade(org.springframework.dao.DataIntegrityViolationException e) {
+        if (e.getMostSpecificCause() instanceof java.sql.SQLException sql && "23503".equals(sql.getSQLState()))
+            return ResponseEntity.status(409).body(new ErroApi("REGISTRO_VINCULADO", "O registro tem vínculos e deve ser preservado."));
+        return tratarInesperado(e);
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErroApi> tratarApi(ApiException exception) {
         return ResponseEntity.status(exception.status()).body(exception.erro());

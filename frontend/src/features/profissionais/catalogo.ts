@@ -8,12 +8,14 @@ export type Perfil = {
   especialidade: string;
   bio: string;
   fuso: string;
+  ativo: boolean;
 };
 export type Servico = {
   id: number;
   nome: string;
   duracaoMinutos: number;
   preco: number;
+  ativo: boolean;
 };
 export type Bloqueio = {
   id: number;

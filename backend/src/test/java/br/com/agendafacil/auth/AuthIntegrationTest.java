@@ -64,6 +64,31 @@ class AuthIntegrationTest {
     @Autowired JavaMailSender smtp;
 
     @Test
+    void confirmaEmailDaContaComCodigoEntregueAoMailpit() throws Exception {
+        String email = "confirmacao@example.test";
+        cadastrar("  " + email + "  ", "CLIENTE").andExpect(status().isAccepted());
+        var cookie = entrar(email, SENHA).andReturn().getResponse().getCookie("agenda_sessao");
+        String path = "/api/auth/verificacao-email";
+        mvc.perform(post(path).cookie(cookie).header("X-Agenda-Request","1")).andExpect(status().isNoContent());
+        mvc.perform(post(path).cookie(cookie).header("X-Agenda-Request","1")).andExpect(status().isTooManyRequests());
+        var base = "http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/";
+        try (var http = HttpClient.newHttpClient()) {
+            var lista = http.send(HttpRequest.newBuilder(URI.create(base + "messages")).GET().build(), HttpResponse.BodyHandlers.ofString());
+            var mensagens = json.readTree(lista.body()).get("messages");
+            String id = java.util.stream.StreamSupport.stream(mensagens.spliterator(), false)
+                .filter(m -> m.path("To").path(0).path("Address").asText().equals(email))
+                .findFirst().orElseThrow().get("ID").asText();
+            var emailRecebido = http.send(HttpRequest.newBuilder(URI.create(base + "message/" + id)).GET().build(), HttpResponse.BodyHandlers.ofString());
+            var matcher = java.util.regex.Pattern.compile("[0-9a-f]{24}").matcher(json.readTree(emailRecebido.body()).get("Text").asText());
+            assertThat(matcher.find()).isTrue();
+            mvc.perform(post(path + "/confirmar").cookie(cookie).header("X-Agenda-Request","1")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(java.util.Map.of("codigo",matcher.group()))))
+                .andExpect(status().isNoContent());
+        }
+        mvc.perform(get("/api/auth/me").cookie(cookie)).andExpect(jsonPath("$.emailVerificado").value(true));
+    }
+
+    @Test
     void springEntregaMensagemAoMailpit() throws Exception {
         var msg = new SimpleMailMessage();
         msg.setFrom("agenda@example.test");

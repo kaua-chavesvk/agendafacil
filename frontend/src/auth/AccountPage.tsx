@@ -1,8 +1,13 @@
+import { VerificarEmail } from './VerificarEmail';
 import { Alert, Button, CircularProgress } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Navigate, Outlet, useOutletContext } from 'react-router-dom';
-import { useState } from 'react';
-import { Gestao } from '../features/profissionais/Gestao';
+import { lazy, Suspense } from 'react';
+const Gestao = lazy(() =>
+  import('../features/profissionais/Gestao').then((m) => ({
+    default: m.Gestao,
+  })),
+);
 import { errorMessage } from '../api/http';
 import { Brand } from '../components/Brand';
 import { getAccount, endSession, type Account } from './api';
@@ -15,7 +20,6 @@ const profiles: Record<Account['perfil'], string> = {
 };
 
 export function AccountPage() {
-  const [logoutError, setLogoutError] = useState('');
   const token = useSessionMarker();
   const queryClient = useQueryClient();
   const account = useQuery({
@@ -27,9 +31,8 @@ export function AccountPage() {
   async function logout() {
     try {
       await endSession();
-    } catch (error) {
-      setLogoutError(errorMessage(error));
-      return;
+    } catch {
+      // A sessão local também termina quando a rede está indisponível.
     }
     setSessionMarker(null);
     queryClient.removeQueries({ queryKey: ['conta'] });
@@ -73,8 +76,11 @@ export function AccountPage() {
             {errorMessage(account.error)}
           </Alert>
         )}
-        {logoutError && <Alert severity="error">{logoutError}</Alert>}
-        {account.data && <Outlet context={account.data} />}
+        {account.data && (
+          <Suspense fallback={<p>Carregando…</p>}>
+            <Outlet context={account.data} />
+          </Suspense>
+        )}
       </main>
     </div>
   );
@@ -93,7 +99,6 @@ export function MinhaConta() {
   const conta = useOutletContext<Account>();
   return (
     <>
-      {' '}
       <h1>Minha conta</h1>
       <dl className="account-details">
         <div>
@@ -109,6 +114,7 @@ export function MinhaConta() {
           <dd>{profiles[conta.perfil]}</dd>
         </div>
       </dl>
+      {conta.emailVerificado ? <p>E-mail confirmado.</p> : <VerificarEmail />}
     </>
   );
 }

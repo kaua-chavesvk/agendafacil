@@ -43,6 +43,9 @@ public class Usuario {
         this.criadoEm = Instant.now();
     }
 
+    private boolean emailVerificado;
+    public boolean isEmailVerificado() { return emailVerificado; }
+
     public Long getId() { return id; }
 
     public String getNome() { return nome; }

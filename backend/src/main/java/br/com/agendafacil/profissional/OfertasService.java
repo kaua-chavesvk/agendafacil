@@ -21,7 +21,17 @@ public class OfertasService {
 
     public Page<Oferta> listarServicos(Long profissionalId, Pageable pagina) {
         if (!catalogo.existe(profissionalId)) throw ausente("Perfil");
-        return servicos.findByProfissionalId(profissionalId, ordenarPorId(pagina)).map(Oferta::de);
+        return servicos.findByProfissionalIdAndAtivoTrue(profissionalId, ordenarPorId(pagina)).map(Oferta::de);
+    }
+
+    public Page<Oferta> meusServicos(Long usuarioId, Pageable pagina) {
+        return servicos.findByProfissionalId(catalogo.perfilDoUsuario(usuarioId).getId(), ordenarPorId(pagina)).map(Oferta::de);
+    }
+
+    @Transactional
+    public void ativar(Long usuarioId, Long id, boolean ativo) {
+        var profissional = catalogo.perfilParaEdicao(usuarioId);
+        servicos.findByIdAndProfissionalId(id, profissional.getId()).orElseThrow(() -> ausente("Serviço")).setAtivo(ativo);
     }
 
     @Transactional
@@ -36,7 +46,11 @@ public class OfertasService {
     @Transactional
     public void excluirServico(Long usuarioId, Long id) {
         Long profissionalId = catalogo.perfilParaEdicao(usuarioId).getId();
-        servicos.delete(servicos.findByIdAndProfissionalId(id, profissionalId).orElseThrow(() -> ausente("Serviço")));
+        var servico = servicos.findByIdAndProfissionalId(id, profissionalId).orElseThrow(() -> ausente("Serviço"));
+        if (catalogo.temHistorico("servico_id", id)) throw new br.com.agendafacil.shared.exception.ApiException(
+            org.springframework.http.HttpStatus.CONFLICT, new br.com.agendafacil.shared.exception.ErroApi(
+                "SERVICO_COM_RESERVAS", "Este serviço tem reservas. Desative-o para preservar o histórico."));
+        servicos.delete(servico);
     }
 
 }
