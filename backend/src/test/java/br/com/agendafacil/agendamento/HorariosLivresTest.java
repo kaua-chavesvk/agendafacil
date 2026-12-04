@@ -21,6 +21,16 @@ class HorariosLivresTest {
     }
 
     @Test
+    void descontaReservaEmCadaTurnoDoMesmoDia() {
+        var turnos = List.of(new Expediente(LocalTime.of(8, 0), LocalTime.NOON),
+            new Expediente(LocalTime.of(14, 0), LocalTime.of(18, 0)));
+        var pausas = List.of(new Intervalo(instant("09:00"), instant("10:00")),
+            new Intervalo(instant("15:00"), instant("16:00")));
+        assertThat(calcular(domingo, utc, 60, turnos, pausas, Instant.EPOCH)).extracting(Intervalo::inicio)
+            .containsExactly(instant("08:00"), instant("10:00"), instant("11:00"), instant("14:00"), instant("16:00"), instant("17:00"));
+    }
+
+    @Test
     void terminaAMeiaNoite() {
         var turno = new Expediente(LocalTime.of(23, 0), LocalTime.MIDNIGHT);
         assertThat(calcular(domingo, utc, 60, List.of(turno), List.of(), Instant.EPOCH))

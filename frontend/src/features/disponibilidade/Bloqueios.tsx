@@ -1,3 +1,4 @@
+import { ConfirmarAcao } from '../../components/ConfirmarAcao';
 import { Temporal } from '@js-temporal/polyfill';
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
@@ -50,16 +51,14 @@ export function Bloqueios({ fuso }: { fuso: string }) {
               >
                 Editar bloqueio
               </Button>
-              <Button
-                color="error"
-                disabled={salvar.isPending}
-                onClick={() => {
-                  if (window.confirm('Excluir este bloqueio?'))
-                    salvar.mutate({ method: 'delete', url: path + '/' + b.id });
-                }}
-              >
-                Excluir bloqueio
-              </Button>
+              <ConfirmarAcao
+                rotulo="Excluir bloqueio"
+                mensagem="O período voltará a seguir a disponibilidade semanal."
+                ocupado={salvar.isPending}
+                executar={() =>
+                  salvar.mutate({ method: 'delete', url: path + '/' + b.id })
+                }
+              />
             </div>
           </>
         )}

@@ -20,6 +20,7 @@ public class Lembretes {
     private static final Logger log = LoggerFactory.getLogger(Lembretes.class);
     private static final String ELEGIVEL = """
         a.status='CONFIRMADO' AND NOT a.lembrete_enviado
+        AND EXISTS (SELECT 1 FROM usuario verificado WHERE verificado.id=a.cliente_id AND verificado.email_verificado)
         AND a.inicio > now() AND a.inicio <= now() + interval '24 hours'
         """;
     private final JdbcTemplate db;

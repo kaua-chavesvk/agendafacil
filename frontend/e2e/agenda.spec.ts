@@ -130,8 +130,11 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
         .locator('.agenda-profissional')
         .screenshot({ path: resolve(process.env.AGENDA_CAPTURA) });
     await paciente.getByRole('link', { name: 'Minhas reservas' }).click();
-    paciente.once('dialog', (d) => d.accept());
     await paciente.getByRole('button', { name: 'Cancelar reserva' }).click();
+    await paciente
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Confirmar' })
+      .click();
     await expect(paciente.getByText(/· Cancelada/)).toBeVisible();
     await expect(await abrirHorarios()).toBeVisible();
     await profissional

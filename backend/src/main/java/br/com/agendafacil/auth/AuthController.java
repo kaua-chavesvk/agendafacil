@@ -37,15 +37,21 @@ public class AuthController {
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void registrar(@Valid @RequestBody AuthDtos.Registro registro, HttpServletRequest req) {
-        limite.consumir("registro", registro.email(), req.getRemoteAddr());
+        limite.consumir("registro", registro.email(), origem(req));
         auth.registrar(registro);
     }
 
     @PostMapping("/login")
     ResponseEntity<Void> entrar(@Valid @RequestBody AuthDtos.Login login, HttpServletRequest req) {
-        limite.consumir("login", login.email(), req.getRemoteAddr());
+        limite.consumir("login", login.email(), origem(req));
         var sessao = auth.entrar(login);
         return cookie(sessao.token(), sessao.expiraEmSegundos());
+    }
+
+    private static String origem(HttpServletRequest req) {
+        String ip = req.getHeader("x-vercel-forwarded-for");
+        if ("1".equals(System.getenv("VERCEL")) && ip != null && ip.matches("[0-9a-fA-F:.]{2,45}")) return ip;
+        return req.getRemoteAddr();
     }
 
     @PostMapping("/logout")

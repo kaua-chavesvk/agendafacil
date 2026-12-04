@@ -3,6 +3,7 @@ import type { Login, Registration } from './schema';
 
 export type Account = {
   id: number;
+  emailVerificado?: boolean;
   nome: string;
   email: string;
   perfil: Registration['perfil'] | 'ADMIN';

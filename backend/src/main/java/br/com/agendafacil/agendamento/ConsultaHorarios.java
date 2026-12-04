@@ -29,8 +29,8 @@ public class ConsultaHorarios {
     }
 
     java.util.List<HorariosLivres.Intervalo> listar(Long id, Long servicoId, LocalDate data) {
-        var perfil = profissionais.findById(id).orElseThrow(() -> ausente("Profissional"));
-        var servico = servicos.findByIdAndProfissionalId(servicoId, id).orElseThrow(() -> ausente("Serviço"));
+        var perfil = profissionais.findById(id).filter(p -> p.isAtivo()).orElseThrow(() -> ausente("Profissional"));
+        var servico = servicos.findByIdAndProfissionalId(servicoId, id).filter(s -> s.isAtivo()).orElseThrow(() -> ausente("Serviço"));
         var fuso = ZoneId.of(perfil.getFuso());
         Instant agora = Instant.now();
         if (data.isBefore(agora.atZone(fuso).toLocalDate())) return java.util.List.of();

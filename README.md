@@ -30,6 +30,7 @@ Na integração Neon da Vercel, conecte o banco ao ambiente Production com o pre
 Com Docker e o plugin Docker Compose disponíveis, execute na raiz do projeto:
 
 ```sh
+export JWT_SECRET="$(openssl rand -base64 32)"
 docker compose config --quiet
 docker compose up --build -d --wait --wait-timeout 90
 docker compose ps

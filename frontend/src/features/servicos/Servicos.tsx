@@ -1,8 +1,8 @@
+import { ConfirmarAcao } from '../../components/ConfirmarAcao';
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
 import { errorMessage } from '../../api/http';
 import {
-  base,
   meu,
   reais,
   useAlteracao,
@@ -10,7 +10,7 @@ import {
 } from '../profissionais/catalogo';
 import { ListaPaginada } from '../profissionais/ListaPaginada';
 
-export function Servicos({ profissionalId }: { profissionalId: number }) {
+export function Servicos() {
   const [edicao, editar] = useState<Servico | 'novo' | null>(null);
   const salvar = useAlteracao(() => editar(null));
   const servico = typeof edicao === 'object' ? edicao : null;
@@ -19,7 +19,7 @@ export function Servicos({ profissionalId }: { profissionalId: number }) {
     <section className="catalog-section">
       <h2>Serviços</h2>
       <ListaPaginada<Servico>
-        path={base + '/' + profissionalId + '/servicos'}
+        path={path}
         vazio="Nenhum serviço cadastrado."
         render={(s) => (
           <>
@@ -39,14 +39,23 @@ export function Servicos({ profissionalId }: { profissionalId: number }) {
               </Button>
               <Button
                 disabled={salvar.isPending}
-                color="error"
-                onClick={() => {
-                  if (window.confirm('Excluir o serviço ' + s.nome + '?'))
-                    salvar.mutate({ method: 'delete', url: path + '/' + s.id });
-                }}
+                onClick={() =>
+                  salvar.mutate({
+                    method: 'patch',
+                    url: path + '/' + s.id + '/ativo?ativo=' + !s.ativo,
+                  })
+                }
               >
-                Excluir serviço
+                {s.ativo ? 'Desativar serviço' : 'Reativar serviço'}
               </Button>
+              <ConfirmarAcao
+                rotulo="Excluir serviço"
+                mensagem="Serviços com reservas podem ser desativados para preservar o histórico."
+                ocupado={salvar.isPending}
+                executar={() =>
+                  salvar.mutate({ method: 'delete', url: path + '/' + s.id })
+                }
+              />
             </div>
           </>
         )}

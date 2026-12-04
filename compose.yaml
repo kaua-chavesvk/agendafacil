@@ -8,7 +8,7 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-agendafacil}
       DATABASE_USER: ${POSTGRES_USER:-agendafacil}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-agendafacil_dev}
-      JWT_SECRET: ${JWT_SECRET:-YWdlbmRhZmFjaWwtYXBlbmFzLWRlc2Vudm9sdmltZW50by0wMQ==}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em Base64 com pelo menos 32 bytes}
       LEMBRETES_ATIVOS: "true"
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025

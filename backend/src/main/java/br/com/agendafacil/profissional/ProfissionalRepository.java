@@ -9,5 +9,5 @@ public interface ProfissionalRepository extends JpaRepository<Profissional, Long
     Optional<Profissional> findByUsuarioId(Long usuarioId);
 
     @EntityGraph(attributePaths = "usuario")
-    Page<Profissional> findAllBy(Pageable pageable);
+    Page<Profissional> findByAtivoTrue(Pageable pageable);
 }
