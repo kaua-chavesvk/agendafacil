@@ -34,6 +34,23 @@ jobs:
           done
           exit 1
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Testar reserva e cancelamento no navegador
+        env:
+          AGENDA_CAPTURA: ../docs/agenda.png
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agenda-profissional
+          path: docs/agenda.png
+
       - name: Exibir logs se houver falha
         if: failure()
         run: docker compose logs --no-color

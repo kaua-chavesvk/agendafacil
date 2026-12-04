@@ -74,6 +74,12 @@ class CatalogoIntegrationTest {
             """)).andExpect(status().isOk())).get("id").asLong();
     }
 
+    @Container
+    static final org.testcontainers.containers.GenericContainer<?> mailpit =
+        new org.testcontainers.containers.GenericContainer<>("axllent/mailpit:v1.27.4").withExposedPorts(1025, 8025);
+
+    @Autowired org.springframework.transaction.support.TransactionTemplate transacao;
+
     @Test
     void apenasUmClienteReservaEOHorarioVoltaAposCancelamento() throws Exception {
         String pro = conta("PROFISSIONAL");
@@ -109,6 +115,32 @@ class CatalogoIntegrationTest {
         db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
         chamar(primeiro, patch(rota + "/" + nova + "/cancelar")).andExpect(status().isConflict());
         chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());
+        var smtp = new org.springframework.mail.javamail.JavaMailSenderImpl();
+        smtp.setHost(mailpit.getHost());
+        smtp.setPort(mailpit.getMappedPort(1025));
+        var lembretes = new br.com.agendafacil.notificacao.Lembretes(db, smtp, transacao, "agenda@example.test");
+        db.update("UPDATE agendamento SET inicio=now()+interval '20 minutes', fim=now()+interval '65 minutes' WHERE id=?", reserva);
+        lembretes.enviar();
+        lembretes.enviar();
+        try (var http = java.net.http.HttpClient.newHttpClient()) {
+            var uri = java.net.URI.create("http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages");
+            var resposta = http.send(java.net.http.HttpRequest.newBuilder(uri).GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertThat(json.readTree(resposta.body()).get("total").asInt()).isEqualTo(1);
+        }
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isTrue();
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, reserva)).isFalse();
+        String concluir = rota + "/" + nova + "/concluir";
+        chamar(primeiro, patch(concluir)).andExpect(status().isForbidden());
+        chamar(pro, patch(concluir)).andExpect(status().isConflict());
+        db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", nova);
+        chamar(pro, patch(concluir)).andExpect(status().isNoContent());
+        chamar(pro, patch(concluir)).andExpect(status().isNoContent());
+        var agora = java.time.Instant.now();
+        var agenda = corpo(chamar(pro, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
+            .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));
+        assertThat(agenda.size()).isOne();
+        assertThat(agenda.get(0).get("status").asText()).isEqualTo("CONCLUIDO");
     }
 
     @Test

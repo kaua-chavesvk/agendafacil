@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Reservas } from '../features/agendamentos/Reservas';
 import { Diretorio } from '../features/profissionais/Diretorio';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -6,6 +7,8 @@ import { AuthLayout } from '../auth/AuthLayout';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
 import { useSessionMarker } from '../auth/session';
+
+const Agenda = lazy(() => import('../features/agenda/Agenda'));
 
 export function AppRoutes() {
   const token = useSessionMarker();
@@ -22,6 +25,14 @@ export function AppRoutes() {
         element={token ? <AccountPage /> : <Navigate to="/login" replace />}
       >
         <Route path="/conta" element={<MinhaConta />} />
+        <Route
+          path="/agenda"
+          element={
+            <Suspense fallback={<p>Carregando agenda…</p>}>
+              <Agenda />
+            </Suspense>
+          }
+        />
         <Route path="/reservas" element={<Reservas />} />
         <Route path="/gestao" element={<AreaProfissional />} />
         <Route path="/profissionais" element={<Diretorio />} />

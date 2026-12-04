@@ -9,6 +9,7 @@ export default defineConfig({
     },
   },
   test: {
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     pool: 'threads',
     testTimeout: 15000,

@@ -266,3 +266,30 @@ h1 {
     display: none;
   }
 }
+
+.account-shell:has(.agenda-profissional) {
+  max-width: 1200px;
+}
+.agenda-profissional {
+  --fc-button-bg-color: #703e30;
+  --fc-button-border-color: #703e30;
+  --fc-today-bg-color: #fff5e8;
+}
+.agenda-profissional .fc-toolbar {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.agenda-profissional .fc-toolbar-title {
+  font-size: 1.15rem;
+}
+.agenda-profissional .fc-event {
+  cursor: pointer;
+}
+.agenda-profissional .fc-timegrid-slot {
+  height: 1.6rem;
+}
+@media (max-width: 640px) {
+  .agenda-profissional .fc {
+    font-size: 0.78rem;
+  }
+}
