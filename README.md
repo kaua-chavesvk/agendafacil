@@ -132,6 +132,8 @@ A API recebe `profissionalId`, `servicoId` e `inicio` em `POST /api/agendamentos
 
 ### Agenda do profissional
 
+![Agenda diária com uma consulta e um intervalo no fuso do profissional](docs/agenda.png)
+
 Em **Minha agenda**, alterne entre **Dia** e **Semana**. O calendário usa o fuso IANA cadastrado no perfil, destaca o expediente e mostra bloqueios e reservas. Clique em uma reserva para consultar o cliente e o serviço. Após o término, o profissional pode selecionar **Concluir atendimento**. A agenda atualiza ao recuperar o foco e a cada minuto.
 
 | Operação | Requisição | Resposta |
