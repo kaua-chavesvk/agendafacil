@@ -8,7 +8,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/http';
 import { login } from './api';
 import { loginSchema, type Login } from './schema';
-import { setSessionMarker } from './session';
+import { iniciarSessao } from './session';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<Login>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', senha: '' },
+    defaultValues: { email: state?.email ?? '', senha: '' },
   });
   const mutation = useMutation({
     mutationFn: login,
@@ -35,9 +35,7 @@ export function LoginPage() {
       }
     },
     onSuccess: () => {
-      setSessionMarker(
-        Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
-      );
+      iniciarSessao();
       navigate('/conta', { replace: true });
     },
   });
@@ -55,10 +53,10 @@ export function LoginPage() {
         noValidate
         onSubmit={handleSubmit((data) => mutation.mutate(data))}
       >
-        {state?.registered && !mutation.isError && (
-          <Alert severity="success">
-            Se este e-mail era novo, sua conta foi criada. Se já tinha cadastro,
-            use sua senha anterior ou recupere o acesso.
+        {state?.acessoPendente && !mutation.isError && (
+          <Alert severity="warning">
+            Não foi possível entrar com os dados do cadastro. Confira o e-mail e
+            use sua senha de acesso ou escolha Esqueci minha senha.
           </Alert>
         )}
         {state?.redefinida && (

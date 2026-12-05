@@ -32,3 +32,9 @@ function subscribe(listener: () => void) {
 export function useSessionMarker() {
   return useSyncExternalStore(subscribe, getSessionMarker);
 }
+
+export function iniciarSessao() {
+  setSessionMarker(
+    Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+  );
+}

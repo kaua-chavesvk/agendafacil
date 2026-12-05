@@ -43,7 +43,7 @@ describe('Acesso ao AgendaFácil', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('cadastra um cliente e apresenta a confirmação no login', async () => {
+  it('cadastra um cliente e abre a conta com os mesmos dados', async () => {
     const user = userEvent.setup();
     const account = {
       id: 1,
@@ -52,25 +52,23 @@ describe('Acesso ao AgendaFácil', () => {
       perfil: 'CLIENTE',
     } as const;
     vi.mocked(register).mockResolvedValue(undefined);
+    vi.mocked(getAccount).mockResolvedValue(account);
     renderRoute('/cadastro');
     await user.type(screen.getByLabelText(/nome completo/i), account.nome);
     await user.type(screen.getByLabelText(/e-mail/i), account.email);
     await user.type(screen.getByLabelText(/^senha/i), 'senha-segura');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(
-      await screen.findByText(
-        'Se este e-mail era novo, sua conta foi criada. Se já tinha cadastro, use sua senha anterior ou recupere o acesso.',
-      ),
-    ).toBeVisible();
-    expect(register).toHaveBeenCalledWith(
-      {
-        nome: account.nome,
-        email: account.email,
-        perfil: 'CLIENTE',
-        senha: 'senha-segura',
-      },
-      expect.anything(),
-    );
+    expect(await screen.findByText(account.nome)).toBeVisible();
+    expect(login).toHaveBeenCalledWith({
+      email: account.email,
+      senha: 'senha-segura',
+    });
+    expect(register).toHaveBeenCalledWith({
+      nome: account.nome,
+      email: account.email,
+      perfil: 'CLIENTE',
+      senha: 'senha-segura',
+    });
   });
 
   it('acessa a conta após entrar e fecha a sessão ao sair', async () => {

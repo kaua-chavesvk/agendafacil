@@ -18,21 +18,21 @@ test('recupera acesso e revoga a sessão anterior', async ({
     await conta.getByLabel(/E-mail/).fill(email);
     await conta.getByLabel(/^Senha/).fill(senha);
     await conta.getByRole('button', { name: 'Criar conta' }).click();
-    await expect(conta.getByText(/Se este e-mail era novo/)).toBeVisible();
-    await conta.getByLabel(/E-mail/).fill(email);
-    await conta.getByLabel(/^Senha/).fill('senha-incorreta');
-    await conta.getByRole('button', { name: 'Entrar' }).click();
-    await expect(conta.getByRole('alert')).toContainText(
-      'E-mail ou senha incorretos',
-    );
-    await conta.getByLabel(/^Senha/).fill(senha);
-    await conta.getByRole('button', { name: 'Entrar' }).click();
     await expect(
       conta.getByRole('heading', { name: 'Minha conta' }),
     ).toBeVisible();
 
     const pagina = await nova.newPage();
-    await pagina.goto('/esqueci-senha');
+    await pagina.goto('/cadastro');
+    await pagina.getByLabel(/Nome completo/).fill('Cliente de teste');
+    await pagina.getByLabel(/E-mail/).fill(email);
+    await pagina.getByLabel(/^Senha/).fill(randomUUID());
+    await pagina.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(pagina.getByRole('alert')).toContainText(
+      'Não foi possível entrar com os dados do cadastro',
+    );
+    await expect(pagina.getByLabel(/E-mail/)).toHaveValue(email);
+    await pagina.getByRole('link', { name: 'Esqueci minha senha' }).click();
     await pagina.getByLabel(/E-mail/).fill(email);
     await pagina.getByRole('button', { name: 'Enviar código' }).click();
     await expect(pagina.getByRole('alert')).toContainText(

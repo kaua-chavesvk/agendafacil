@@ -4,7 +4,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/http';
-import { register as createAccount } from './api';
+import axios from 'axios';
+import { iniciarSessao } from './session';
+import { login, register as createAccount } from './api';
 import { PasswordField } from './PasswordField';
 import { registrationSchema, type Registration } from './schema';
 
@@ -20,9 +22,26 @@ export function RegisterPage() {
     defaultValues: { nome: '', email: '', senha: '', perfil: 'CLIENTE' },
   });
   const mutation = useMutation({
-    mutationFn: createAccount,
-    onSuccess: () =>
-      navigate('/login', { replace: true, state: { registered: true } }),
+    mutationFn: async (dados: Registration) => {
+      await createAccount(dados);
+      try {
+        await login({ email: dados.email, senha: dados.senha });
+      } catch (erro) {
+        if (
+          axios.isAxiosError(erro) &&
+          erro.response?.data?.codigo === 'CREDENCIAIS_INVALIDAS'
+        ) {
+          navigate('/login', {
+            replace: true,
+            state: { acessoPendente: true, email: dados.email },
+          });
+          return;
+        }
+        throw erro;
+      }
+      iniciarSessao();
+      navigate('/conta', { replace: true });
+    },
   });
   const { ref: nomeRef, ...nome } = register('nome');
   const { ref: emailRef, ...email } = register('email');
