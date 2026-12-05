@@ -16,6 +16,7 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
     resetField,
     setFocus,
     formState: { errors },
@@ -96,7 +97,9 @@ export function LoginPage() {
           Entrar
         </Button>
       </form>
-      <Link to="/esqueci-senha">Esqueci minha senha</Link>
+      <Link to="/esqueci-senha" state={{ email: watch('email') }}>
+        Esqueci minha senha
+      </Link>
     </>
   );
 }

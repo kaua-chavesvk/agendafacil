@@ -33,7 +33,10 @@ test('recupera acesso e revoga a sessão anterior', async ({
     );
     await expect(pagina.getByLabel(/E-mail/)).toHaveValue(email);
     await pagina.getByRole('link', { name: 'Esqueci minha senha' }).click();
-    await pagina.getByLabel(/E-mail/).fill(email);
+    await expect(
+      pagina.getByRole('heading', { name: 'Recuperar acesso' }),
+    ).toBeVisible();
+    await expect(pagina.getByLabel(/E-mail/)).toHaveValue(email);
     await pagina.getByRole('button', { name: 'Enviar código' }).click();
     await expect(pagina.getByRole('alert')).toContainText(
       'Se houver uma conta',

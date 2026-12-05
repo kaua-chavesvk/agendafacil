@@ -8,7 +8,8 @@ import { PasswordField } from './PasswordField';
 import { setSessionMarker } from './session';
 
 export function EsqueciSenha() {
-  const [email, setEmail] = useState('');
+  const { state } = useLocation();
+  const [email, setEmail] = useState<string>(state?.email ?? '');
   const [erro, setErro] = useState('');
   const envio = useMutation({
     mutationFn: (endereco: string) =>
