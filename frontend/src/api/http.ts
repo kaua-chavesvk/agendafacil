@@ -28,10 +28,23 @@ privateApi.interceptors.response.use(undefined, (error: unknown) => {
   return Promise.reject(error);
 });
 
-type ApiError = { mensagem?: string };
+type ApiError = { mensagem?: string; campos?: Record<string, string> };
 
 export function errorMessage(error: unknown) {
+  if (error instanceof Error && error.name === 'CookieIndisponivel')
+    return 'O navegador não manteve sua sessão. Permita os cookies do site e acesse por HTTPS ou localhost.';
+  if (axios.isAxiosError<ApiError>(error) && !error.response)
+    return 'Não foi possível conectar ao AgendaFácil. Confira sua conexão e tente novamente.';
   if (axios.isAxiosError<ApiError>(error) && error.response?.data?.mensagem) {
+    const espera = Number(error.response.headers?.['retry-after']);
+    if (error.response.status === 429 && espera > 0)
+      return (
+        'Muitas tentativas. Tente novamente em ' +
+        Math.ceil(espera / 60) +
+        ' min.'
+      );
+    const campo = Object.values(error.response.data.campos ?? {})[0];
+    if (campo) return campo;
     return error.response.data.mensagem;
   }
   return 'Não foi possível concluir a solicitação. Tente novamente.';

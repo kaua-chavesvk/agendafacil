@@ -1,9 +1,11 @@
+import axios from 'axios';
 import { privateApi, publicApi } from '../api/http';
 import type { Login, Registration } from './schema';
 
 export type Account = {
   id: number;
   emailVerificado?: boolean;
+  sessaoExpiraEm?: string;
   nome: string;
   email: string;
   perfil: Registration['perfil'] | 'ADMIN';
@@ -11,6 +13,17 @@ export type Account = {
 
 export async function login(credentials: Login) {
   await publicApi.post('/auth/login', credentials);
+  try {
+    await publicApi.get('/auth/me');
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401)
+      throw new CookieIndisponivel();
+    throw error;
+  }
+}
+
+export class CookieIndisponivel extends Error {
+  override name = 'CookieIndisponivel';
 }
 
 export async function endSession() {

@@ -10,6 +10,7 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-agendafacil_dev}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em Base64 com pelo menos 32 bytes}
       LEMBRETES_ATIVOS: "true"
+      APP_URL_PUBLICA: ${APP_URL_PUBLICA:-http://127.0.0.1:${FRONTEND_PORT:-8081}}
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025
       SPRING_MAIL_TEST_CONNECTION: "true"

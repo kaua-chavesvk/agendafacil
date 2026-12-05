@@ -12,7 +12,7 @@ export function AuthLayout() {
           <Outlet />
         </div>
         <nav className="auth-switch" aria-label="Acesso à conta">
-          {pathname === '/cadastro' ? (
+          {pathname !== '/login' ? (
             <>
               Já tem conta? <Link to="/login">Entrar</Link>
             </>

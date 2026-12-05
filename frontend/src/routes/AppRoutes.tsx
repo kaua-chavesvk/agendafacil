@@ -11,6 +11,7 @@ const Diretorio = lazy(() =>
 );
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccountPage, AreaProfissional, MinhaConta } from '../auth/AccountPage';
+import { EsqueciSenha, RedefinirSenha } from '../auth/RecuperarSenha';
 import { AuthLayout } from '../auth/AuthLayout';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
@@ -23,6 +24,10 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      <Route element={<AuthLayout />}>
+        <Route path="/esqueci-senha" element={<EsqueciSenha />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+      </Route>
       <Route
         element={token ? <Navigate to="/conta" replace /> : <AuthLayout />}
       >

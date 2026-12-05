@@ -1,3 +1,4 @@
+import { AvisoSessao, Sessoes } from './Sessoes';
 import { VerificarEmail } from './VerificarEmail';
 import { Alert, Button, CircularProgress } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -61,6 +62,12 @@ export function AccountPage() {
         </nav>
       )}
       <main className="account-main">
+        {account.data?.sessaoExpiraEm && (
+          <AvisoSessao
+            key={account.data.sessaoExpiraEm}
+            expira={account.data.sessaoExpiraEm}
+          />
+        )}
         {account.isPending && (
           <CircularProgress size={28} aria-label="Carregando conta" />
         )}
@@ -114,6 +121,7 @@ export function MinhaConta() {
           <dd>{profiles[conta.perfil]}</dd>
         </div>
       </dl>
+      <Sessoes />
       {conta.emailVerificado ? <p>E-mail confirmado.</p> : <VerificarEmail />}
     </>
   );

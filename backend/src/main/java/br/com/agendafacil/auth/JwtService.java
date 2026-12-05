@@ -41,6 +41,44 @@ public class JwtService {
         db.update("DELETE FROM sessao WHERE expira <= now()");
         db.update("INSERT INTO sessao(chave, usuario_id, expira) VALUES (?, ?, ?)", id, usuarioId,
             java.sql.Timestamp.from(agora.plus(duracao)));
+        return assinar(usuarioId, id, agora);
+    }
+
+    Instant expiracao(String token) {
+        return parser.parseSignedClaims(token).getPayload().getExpiration().toInstant();
+    }
+
+    record SessaoAtiva(Instant criadaEm, Instant expiraEm, boolean atual) {}
+
+    java.util.List<SessaoAtiva> listar(Long usuarioId, String token) {
+        var atual = UUID.fromString(parser.parseSignedClaims(token).getPayload().getId());
+        return db.query("""
+            SELECT criada_em, expira, chave=? AS atual FROM sessao
+            WHERE usuario_id=? AND expira>now() ORDER BY atual DESC, expira DESC
+            """, (rs,i) -> {
+                var criada = rs.getTimestamp(1);
+                return new SessaoAtiva(criada == null ? null : criada.toInstant(), rs.getTimestamp(2).toInstant(), rs.getBoolean(3));
+            }, atual, usuarioId);
+    }
+
+    void revogarTodas(Long usuarioId) {
+        db.update("DELETE FROM sessao WHERE usuario_id=?", usuarioId);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public AuthDtos.Sessao renovar(String token) {
+        var claims = parser.parseSignedClaims(token).getPayload();
+        var id = UUID.fromString(claims.getId());
+        Instant agora = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        int alteradas = db.update("UPDATE sessao SET expira=? WHERE chave=? AND expira>now()",
+            java.sql.Timestamp.from(agora.plus(duracao)), id);
+        if (alteradas == 0) throw new br.com.agendafacil.shared.exception.ApiException(
+            org.springframework.http.HttpStatus.UNAUTHORIZED,
+            new br.com.agendafacil.shared.exception.ErroApi("NAO_AUTENTICADO", "Entre novamente."));
+        return assinar(Long.valueOf(claims.getSubject()), id, agora);
+    }
+
+    private AuthDtos.Sessao assinar(Long usuarioId, UUID id, Instant agora) {
         String token = Jwts.builder()
             .id(id.toString())
             .issuer(EMISSOR)

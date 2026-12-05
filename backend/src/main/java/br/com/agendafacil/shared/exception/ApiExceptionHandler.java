@@ -37,7 +37,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErroApi> tratarApi(ApiException exception) {
-        return ResponseEntity.status(exception.status()).body(exception.erro());
+        var resposta = ResponseEntity.status(exception.status());
+        if (exception.retryAfter() != null) resposta.header("Retry-After", exception.retryAfter().toString());
+        return resposta.body(exception.erro());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

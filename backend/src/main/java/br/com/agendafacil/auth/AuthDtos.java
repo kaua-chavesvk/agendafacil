@@ -33,9 +33,9 @@ public final class AuthDtos {
         @Size(max = 72, message = "Use no máximo 72 caracteres.") String senha
     ) { public Login { if (email != null) email = email.strip(); } }
 
-    public record Conta(Long id, String nome, String email, Perfil perfil, boolean emailVerificado) {
-        static Conta de(Usuario usuario) {
-            return new Conta(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(), usuario.isEmailVerificado());
+    public record Conta(Long id, String nome, String email, Perfil perfil, boolean emailVerificado, java.time.Instant sessaoExpiraEm) {
+        static Conta de(Usuario usuario, java.time.Instant expira) {
+            return new Conta(usuario.getId(), usuario.getNome(), usuario.getEmail(), usuario.getPerfil(), usuario.isEmailVerificado(), expira);
         }
     }
 

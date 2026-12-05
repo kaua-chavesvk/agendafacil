@@ -21,9 +21,11 @@ public class VerificacaoEmailController {
     private final JdbcTemplate db;
     private final ObjectProvider<JavaMailSender> smtp;
     private final String remetente;
+    private final LimiteAuth limite;
     private final SecureRandom random = new SecureRandom();
-    public VerificacaoEmailController(JdbcTemplate db, ObjectProvider<JavaMailSender> smtp,
+    public VerificacaoEmailController(JdbcTemplate db, ObjectProvider<JavaMailSender> smtp, LimiteAuth limite,
             @Value("${app.lembretes.remetente}") String remetente) {
+        this.limite = limite;
         this.db=db; this.smtp=smtp; this.remetente=remetente;
     }
 
@@ -60,7 +62,9 @@ public class VerificacaoEmailController {
     @PostMapping("/confirmar")
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void confirmar(@AuthenticationPrincipal Usuario usuario,@RequestBody Confirmacao dados) {
+    public void confirmar(@AuthenticationPrincipal Usuario usuario,@RequestBody Confirmacao dados,
+            jakarta.servlet.http.HttpServletRequest req) {
+        limite.consumir("confirmar-email", usuario.getId().toString(), AuthController.origem(req));
         var verificado=db.queryForObject("SELECT email_verificado FROM usuario WHERE id=? FOR UPDATE",Boolean.class,usuario.getId());
         if(Boolean.TRUE.equals(verificado)) return;
         if(dados.codigo()==null || !dados.codigo().matches("[0-9a-f]{24}") ||

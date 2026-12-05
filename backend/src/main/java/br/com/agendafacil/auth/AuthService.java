@@ -28,13 +28,24 @@ public class AuthService {
         this.hashParaUsuarioAusente = senhas.encode("conta-ausente-agendafacil");
     }
 
-    void registrar(AuthDtos.Registro registro) {
-        if (limiteDaSenhaExcedido(registro.senha())) {
+    static void validarNovaSenha(String senha, String nome, String email) {
+        if (limiteDaSenhaExcedido(senha)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, new ErroApi(
                 "VALIDACAO", "Revise os dados informados.",
                 Map.of("senha", "Use uma senha de até 72 bytes.")
             ));
         }
+        String normalizada = senha.strip().toLowerCase(Locale.ROOT);
+        if (normalizada.equals(nome.strip().toLowerCase(Locale.ROOT)) || normalizada.equals(normalizarEmail(email))
+                || java.util.Set.of("12345678", "123456789", "1234567890", "password", "password123",
+                    "qwerty123", "senha123", "12345678910").contains(normalizada)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, new ErroApi("VALIDACAO", "Escolha outra senha.",
+                Map.of("senha", "Evite senhas comuns, seu nome e seu e-mail.")));
+        }
+    }
+
+    void registrar(AuthDtos.Registro registro) {
+        validarNovaSenha(registro.senha(), registro.nome(), registro.email());
         Usuario usuario = new Usuario(
             registro.nome().strip(), normalizarEmail(registro.email()), senhas.encode(registro.senha()),
             Perfil.valueOf(registro.perfil().name())
@@ -50,11 +61,12 @@ public class AuthService {
         }
     }
 
-    AuthDtos.Sessao entrar(AuthDtos.Login login) {
+    @org.springframework.transaction.annotation.Transactional
+    public AuthDtos.Sessao entrar(AuthDtos.Login login) {
         if (limiteDaSenhaExcedido(login.senha())) {
             throw credenciaisInvalidas();
         }
-        var usuario = usuarios.findByEmail(normalizarEmail(login.email()));
+        var usuario = usuarios.buscarParaLogin(normalizarEmail(login.email()));
         String hash = usuario.map(Usuario::getSenhaHash).orElse(hashParaUsuarioAusente);
         boolean senhaCorreta = senhas.matches(login.senha(), hash);
         if (!senhaCorreta || usuario.isEmpty()) {

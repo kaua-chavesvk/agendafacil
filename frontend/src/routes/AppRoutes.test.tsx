@@ -55,10 +55,12 @@ describe('Acesso ao AgendaFácil', () => {
     renderRoute('/cadastro');
     await user.type(screen.getByLabelText(/nome completo/i), account.nome);
     await user.type(screen.getByLabelText(/e-mail/i), account.email);
-    await user.type(screen.getByLabelText(/senha/i), 'senha-segura');
+    await user.type(screen.getByLabelText(/^senha/i), 'senha-segura');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(
-      await screen.findByText('Cadastro recebido. Entre com suas credenciais.'),
+      await screen.findByText(
+        'Se este e-mail era novo, sua conta foi criada. Se já tinha cadastro, use sua senha anterior ou recupere o acesso.',
+      ),
     ).toBeVisible();
     expect(register).toHaveBeenCalledWith(
       {
@@ -82,7 +84,7 @@ describe('Acesso ao AgendaFácil', () => {
     });
     renderRoute('/login');
     await user.type(screen.getByLabelText(/e-mail/i), 'ana@example.test');
-    await user.type(screen.getByLabelText(/senha/i), 'senha-segura');
+    await user.type(screen.getByLabelText(/^senha/i), 'senha-segura');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Ana Silva')).toBeVisible();
     expect(getSessionMarker()).toBeTruthy();
@@ -101,7 +103,7 @@ describe('Acesso ao AgendaFácil', () => {
     });
     renderRoute('/login');
     await user.type(screen.getByLabelText(/e-mail/i), 'ana@example.test');
-    await user.type(screen.getByLabelText(/senha/i), 'senha-errada');
+    await user.type(screen.getByLabelText(/^senha/i), 'senha-errada');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'E-mail ou senha incorretos.',

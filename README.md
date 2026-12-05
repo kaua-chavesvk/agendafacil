@@ -95,7 +95,15 @@ Abra [http://localhost:5173](http://localhost:5173). Cadastre-se como cliente ou
 | `GET /api/auth/me` | Retorna o perfil associado ao cookie de sessão ou `401`. |
 | `POST /api/auth/logout` | Revoga a sessão e expira o cookie. |
 
-Envie o cabeçalho `X-Agenda-Request: 1` nas operações de escrita. Login e cadastro aceitam até 10 tentativas por e-mail e 100 por endereço de origem em cada janela de 15 minutos, por operação. Ao exceder o limite, a API retorna 429.
+Envie o cabeçalho `X-Agenda-Request: 1` nas operações de escrita. O login limita a 10 falhas por par e-mail/origem e 100 por origem nos últimos 15 minutos. Logins aceitos liberam a tentativa. O cadastro e o pedido de recuperação limitam por e-mail e por origem. A resposta 429 do limitador inclui `Retry-After` em segundos.
+
+No acesso local por HTTP, use o perfil `dev` (já definido pelo Compose). Por IP de rede, configure o proxy para servir a API na mesma origem da interface. Em produção, use HTTPS e mantenha o cookie Secure. O login confirma o cookie em `/api/auth/me` antes de abrir a conta.
+
+**Recuperação de acesso.** Em **Esqueci minha senha**, o cliente solicita um código pelo e-mail cadastrado. O código vale por 30 minutos, e um novo envio substitui o anterior. Cole-o em **Já recebi o código** ou use o link enviado quando `APP_URL_PUBLICA` estiver configurada. Em produção, configure essa variável com a origem HTTPS pública, um remetente autorizado em `LEMBRETES_REMETENTE` e o servidor SMTP descrito em Lembretes. A recuperação funciona independentemente do agendador de lembretes. Para desenvolvimento com Vite, defina `APP_URL_PUBLICA=http://localhost:5173` no backend e configure o SMTP do Mailpit. O Compose configura SMTP e o endereço da aplicação automaticamente.
+
+Redefinir a senha encerra todas as sessões. Em **Minha conta → Sessões ativas**, é possível consultar as sessões ou encerrá-las juntas. Cinco minutos antes da expiração, a área autenticada oferece **Continuar sessão**. O custo BCrypt padrão é 12 e pode ser ajustado com `APP_BCRYPT_CUSTO` após medir a latência do ambiente. A política de novas senhas se aplica a cadastros e redefinições. Contas existentes continuam aceitando a senha anterior.
+
+A confirmação de e-mail continua opcional para reservar e obrigatória para receber lembretes. Uma reserva por si só não atesta a posse do endereço.
 
 O JWT dura uma hora por padrão. Para alterar a duração, configure `JWT_TTL` em formato ISO 8601 (por exemplo, `PT30M`). O perfil `prod` exige a chave JWT e as três variáveis de conexão ao banco. O proxy do Vite encaminha `/api` à porta 8080 no desenvolvimento. Em uma implantação, sirva a API e o front-end sob a mesma origem HTTPS e encaminhe as rotas do React para `index.html`.
 

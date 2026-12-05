@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/http';
 import { register as createAccount } from './api';
+import { PasswordField } from './PasswordField';
 import { registrationSchema, type Registration } from './schema';
 
 export function RegisterPage() {
@@ -60,12 +61,11 @@ export function RegisterPage() {
           error={!!errors.email}
           helperText={errors.email?.message}
         />
-        <TextField
+        <PasswordField
           {...senha}
           inputRef={senhaRef}
           required
           label="Senha"
-          type="password"
           autoComplete="new-password"
           error={!!errors.senha}
           helperText={errors.senha?.message ?? 'Use pelo menos 8 caracteres.'}

@@ -43,14 +43,15 @@ public class AuthController {
 
     @PostMapping("/login")
     ResponseEntity<Void> entrar(@Valid @RequestBody AuthDtos.Login login, HttpServletRequest req) {
-        limite.consumir("login", login.email(), origem(req));
+        var tentativa = limite.consumir("login", login.email(), origem(req));
         var sessao = auth.entrar(login);
+        limite.liberar(tentativa);
         return cookie(sessao.token(), sessao.expiraEmSegundos());
     }
 
     private static final java.util.concurrent.atomic.AtomicBoolean origemRegistrada = new java.util.concurrent.atomic.AtomicBoolean();
 
-    private static String origem(HttpServletRequest req) {
+    static String origem(HttpServletRequest req) {
         String ip = req.getHeader("x-vercel-forwarded-for");
         boolean vercel = "1".equals(System.getenv("VERCEL")) || "true".equals(System.getenv("AGENDA_PROXY_VERCEL"));
         if (vercel && ip != null && ip.matches("[0-9a-fA-F:.]{2,45}")) {
@@ -75,8 +76,25 @@ public class AuthController {
             .header("Set-Cookie", cookie.toString()).build();
     }
 
+    @GetMapping("/sessoes")
+    java.util.List<JwtService.SessaoAtiva> sessoes(@AuthenticationPrincipal Usuario usuario, @CookieValue("agenda_sessao") String token) {
+        return jwt.listar(usuario.getId(), token);
+    }
+
+    @PostMapping("/sair-de-todas")
+    ResponseEntity<Void> sairDeTodas(@AuthenticationPrincipal Usuario usuario) {
+        jwt.revogarTodas(usuario.getId());
+        return cookie("", 0);
+    }
+
+    @PostMapping("/renovar")
+    ResponseEntity<Void> renovar(@CookieValue("agenda_sessao") String token) {
+        var renovada = jwt.renovar(token);
+        return cookie(renovada.token(), renovada.expiraEmSegundos());
+    }
+
     @GetMapping("/me")
-    AuthDtos.Conta consultarConta(@AuthenticationPrincipal Usuario usuario) {
-        return AuthDtos.Conta.de(usuario);
+    AuthDtos.Conta consultarConta(@AuthenticationPrincipal Usuario usuario, @CookieValue("agenda_sessao") String token) {
+        return AuthDtos.Conta.de(usuario, jwt.expiracao(token));
     }
 }

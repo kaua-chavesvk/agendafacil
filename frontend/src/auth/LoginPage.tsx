@@ -2,7 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Button, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { PasswordField } from './PasswordField';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/http';
 import { login } from './api';
 import { loginSchema, type Login } from './schema';
@@ -14,6 +16,8 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    resetField,
+    setFocus,
     formState: { errors },
   } = useForm<Login>({
     resolver: zodResolver(loginSchema),
@@ -21,8 +25,19 @@ export function LoginPage() {
   });
   const mutation = useMutation({
     mutationFn: login,
+    onError: (error) => {
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.data?.codigo === 'CREDENCIAIS_INVALIDAS'
+      ) {
+        resetField('senha');
+        setFocus('senha');
+      }
+    },
     onSuccess: () => {
-      setSessionMarker(crypto.randomUUID());
+      setSessionMarker(
+        Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+      );
       navigate('/conta', { replace: true });
     },
   });
@@ -42,7 +57,13 @@ export function LoginPage() {
       >
         {state?.registered && !mutation.isError && (
           <Alert severity="success">
-            Cadastro recebido. Entre com suas credenciais.
+            Se este e-mail era novo, sua conta foi criada. Se já tinha cadastro,
+            use sua senha anterior ou recupere o acesso.
+          </Alert>
+        )}
+        {state?.redefinida && (
+          <Alert severity="success">
+            Senha alterada. Entre com a nova senha.
           </Alert>
         )}
         {mutation.isError && (
@@ -58,12 +79,11 @@ export function LoginPage() {
           error={!!errors.email}
           helperText={errors.email?.message}
         />
-        <TextField
+        <PasswordField
           {...senha}
           inputRef={senhaRef}
           required
           label="Senha"
-          type="password"
           autoComplete="current-password"
           error={!!errors.senha}
           helperText={errors.senha?.message}
@@ -78,6 +98,7 @@ export function LoginPage() {
           Entrar
         </Button>
       </form>
+      <Link to="/esqueci-senha">Esqueci minha senha</Link>
     </>
   );
 }

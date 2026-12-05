@@ -23,8 +23,8 @@ import java.util.Set;
 @Configuration
 public class SecurityConfig {
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+    PasswordEncoder passwordEncoder(@org.springframework.beans.factory.annotation.Value("${app.bcrypt-custo:12}") int custo) {
+        return new BCryptPasswordEncoder(custo);
     }
 
     @Bean
@@ -37,7 +37,8 @@ public class SecurityConfig {
             .requestCache(AbstractHttpConfigurer::disable)
             .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(rotas -> rotas
-                .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login",
+                    "/api/auth/esqueci-senha", "/api/auth/redefinir-senha").permitAll()
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/profissionais/me", "/api/profissionais/me/**").hasRole("PROFISSIONAL")
                 .anyRequest().authenticated())
