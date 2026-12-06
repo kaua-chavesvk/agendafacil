@@ -23,7 +23,7 @@ public class AgendaProfissionalController {
         var de = Timestamp.from(inicio);
         var ate = Timestamp.from(fim);
         return db.query("""
-            SELECT a.id, 'RESERVA' AS tipo, s.nome, u.nome, a.inicio, a.fim, a.status
+            SELECT a.id, 'RESERVA' AS tipo, a.nome_servico, u.nome, a.inicio, a.fim, a.status
               FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
               JOIN servico s ON s.id=a.servico_id JOIN usuario u ON u.id=a.cliente_id
              WHERE p.usuario_id=? AND a.status <> 'CANCELADO' AND a.inicio < ? AND a.fim > ?

@@ -70,13 +70,23 @@ public class ReservasController {
         JOIN usuario cliente ON cliente.id=a.cliente_id WHERE (a.cliente_id=? OR p.usuario_id=?)
         """;
 
+    enum Grupo { TODAS, PROXIMAS, HISTORICO }
+
     @GetMapping("/meus")
     @Transactional(readOnly = true)
-    public Page<Reserva> meus(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
+    public Page<Reserva> meus(@AuthenticationPrincipal Usuario usuario, Pageable pagina,
+                              @RequestParam(defaultValue = "TODAS") Grupo grupo) {
+        String ativa = "(a.status IN ('PENDENTE','CONFIRMADO') AND a.fim > now())";
+        String filtro = switch (grupo) {
+            case TODAS -> "";
+            case PROXIMAS -> " AND " + ativa;
+            case HISTORICO -> " AND NOT " + ativa;
+        };
+        String ordem = grupo == Grupo.PROXIMAS ? "a.inicio, a.id" : "a.inicio DESC, a.id DESC";
         long id = usuario.getId();
-        long total = db.queryForObject("SELECT count(*) " + TITULAR, Long.class, id, id);
-        var reservas = db.query("SELECT a.id, s.nome, titular.nome, cliente.nome, p.fuso, a.inicio, a.fim, a.status "
-            + TITULAR + " ORDER BY a.inicio DESC, a.id DESC LIMIT ? OFFSET ?", (rs, i) -> {
+        long total = db.queryForObject("SELECT count(*) " + TITULAR + filtro, Long.class, id, id);
+        var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, p.fuso, a.inicio, a.fim, a.status "
+            + TITULAR + filtro + " ORDER BY " + ordem + " LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
                     inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)));

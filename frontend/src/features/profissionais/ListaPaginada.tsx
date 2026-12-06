@@ -11,7 +11,9 @@ export function ListaPaginada<T extends { id: number }>({
   render,
 }: Props<T>) {
   const [page, setPage] = useState(0);
-  const lista = useRecurso<Pagina<T>>(`${path}?page=${page}&size=10`);
+  const lista = useRecurso<Pagina<T>>(
+    `${path}${path.includes('?') ? '&' : '?'}page=${page}&size=10`,
+  );
   if (lista.isPending)
     return <CircularProgress size={22} aria-label="Carregando lista" />;
   if (lista.isError || !lista.data)

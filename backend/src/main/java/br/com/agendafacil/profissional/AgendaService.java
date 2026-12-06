@@ -18,7 +18,11 @@ public class AgendaService {
     private final DisponibilidadeRepository faixas;
     private final BloqueioRepository bloqueios;
 
-    public AgendaService(CatalogoService catalogo, DisponibilidadeRepository faixas, BloqueioRepository bloqueios) {
+    private final org.springframework.jdbc.core.JdbcTemplate db;
+
+    public AgendaService(CatalogoService catalogo, DisponibilidadeRepository faixas, BloqueioRepository bloqueios,
+                        org.springframework.jdbc.core.JdbcTemplate db) {
+        this.db = db;
         this.catalogo = catalogo;
         this.faixas = faixas;
         this.bloqueios = bloqueios;
@@ -67,6 +71,13 @@ public class AgendaService {
         if (!dados.inicio().isBefore(dados.fim())) throw invalido("O término deve ser posterior ao início.");
         Bloqueio bloqueio = id == null ? new Bloqueio(profissionalId)
             : bloqueios.findByIdAndProfissionalId(id, profissionalId).orElseThrow(() -> ausente("Bloqueio"));
+        var conflitos = db.query("""
+            SELECT id FROM agendamento WHERE profissional_id=? AND status IN ('PENDENTE','CONFIRMADO')
+            AND inicio < ? AND fim > ? ORDER BY inicio, id LIMIT 1
+            """, (rs,i) -> rs.getLong(1), profissionalId, java.sql.Timestamp.from(dados.fim()), java.sql.Timestamp.from(dados.inicio()));
+        if (!conflitos.isEmpty()) throw new br.com.agendafacil.shared.exception.ApiException(
+            org.springframework.http.HttpStatus.CONFLICT, new br.com.agendafacil.shared.exception.ErroApi(
+                "BLOQUEIO_COM_RESERVA", "O período coincide com a reserva #" + conflitos.getFirst() + ". Consulte Minha agenda."));
         bloqueio.editar(dados.inicio(), dados.fim(), dados.motivo());
         return Pausa.de(bloqueios.save(bloqueio));
     }

@@ -107,6 +107,13 @@ class CatalogoIntegrationTest {
         var lista = corpo(chamar(pro, get(rota + "/meus")).andExpect(status().isOk()));
         assertThat(lista.get("totalElements").asLong()).isOne();
         long reserva = lista.at("/content/0/id").asLong();
+        byte[] parcial = json.writeValueAsBytes(Map.of("inicio", inicio.plusSeconds(1800), "fim", inicio.plusSeconds(3600), "motivo", "Pausa"));
+        byte[] adjacente = json.writeValueAsBytes(Map.of("inicio", inicio.plusSeconds(2700), "fim", inicio.plusSeconds(3600), "motivo", "Pausa"));
+        chamar(pro, post(ME + "/bloqueios").content(parcial)).andExpect(status().isConflict());
+        long pausa = corpo(chamar(pro, post(ME + "/bloqueios").content(adjacente)).andExpect(status().isCreated())).get("id").asLong();
+        chamar(pro, put(ME + "/bloqueios/" + pausa).content(parcial)).andExpect(status().isConflict());
+        chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("Consulta", "Retorno"))).andExpect(status().isOk());
+        chamar(pro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].servico").value("Consulta"));
         chamar(pro, delete(ME + "/servicos/" + servico)).andExpect(status().isConflict())
             .andExpect(jsonPath("$.codigo").value("SERVICO_COM_RESERVAS"));
         chamar(pro, delete(ME)).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PERFIL_COM_RESERVAS"));
@@ -118,6 +125,26 @@ class CatalogoIntegrationTest {
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
         long nova = corpo(chamar(primeiro, post(rota).content(pedido)).andExpect(status().isCreated())).get("id").asLong();
+        chamar(pro, get(rota + "/meus?grupo=HISTORICO")).andExpect(jsonPath("$.content[0].id").value(reserva));
+        var outraData = data.plusWeeks(1).atTime(9,0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
+        byte[] outroPedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", outraData));
+        byte[] outroBloqueio = json.writeValueAsBytes(Map.of("inicio", outraData, "fim", outraData.plusSeconds(2700), "motivo", "Pausa"));
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var marcar = executor.submit(() -> {
+                barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return chamar(primeiro, post(rota).content(outroPedido)).andReturn().getResponse();
+            });
+            var bloquear = executor.submit(() -> {
+                barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                return chamar(pro, post(ME + "/bloqueios").content(outroBloqueio)).andReturn().getResponse();
+            });
+            var marcada = marcar.get();
+            assertThat(java.util.List.of(marcada.getStatus(), bloquear.get().getStatus())).containsExactlyInAnyOrder(201,409);
+            if (marcada.getStatus() == 201) {
+                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar"))
+                    .andExpect(status().isNoContent());
+            }
+        }
         db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
         chamar(primeiro, patch(rota + "/" + nova + "/cancelar")).andExpect(status().isConflict());
         chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());

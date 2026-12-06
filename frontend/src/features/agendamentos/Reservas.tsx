@@ -73,13 +73,21 @@ export function Reservas() {
   return (
     <>
       <h1>Minhas reservas</h1>
-      <ListaPaginada<Reserva>
-        path="/agendamentos/meus"
-        vazio="Nenhuma reserva encontrada."
-        render={(r) => (
-          <Detalhe reserva={r} cliente={conta.perfil === 'CLIENTE'} />
-        )}
-      />
+      {[
+        ['PROXIMAS', 'Próximas', 'Nenhum atendimento próximo.'],
+        ['HISTORICO', 'Histórico', 'Nenhuma reserva no histórico.'],
+      ].map(([grupo, titulo, vazio]) => (
+        <section key={grupo}>
+          <h2>{titulo}</h2>
+          <ListaPaginada<Reserva>
+            path={'/agendamentos/meus?grupo=' + grupo}
+            vazio={vazio}
+            render={(r) => (
+              <Detalhe reserva={r} cliente={conta.perfil === 'CLIENTE'} />
+            )}
+          />
+        </section>
+      ))}
     </>
   );
 }
