@@ -1,195 +1,350 @@
 package br.com.agendafacil.profissional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.agendafacil.notificacao.Lembretes;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 
 class ReservaIntegrationTest extends IntegracaoApi {
+    private static final String RESERVAS = "/api/agendamentos";
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+
     @Container
-    static final org.testcontainers.containers.GenericContainer<?> mailpit =
-        new org.testcontainers.containers.GenericContainer<>("axllent/mailpit:v1.27.4").withExposedPorts(1025, 8025);
+    static final GenericContainer<?> mailpit =
+        new GenericContainer<>("axllent/mailpit:v1.27.4").withExposedPorts(1025, 8025);
+
+    private String profissional;
+    private String cliente;
+    private long profissionalId;
+    private long servicoId;
+    private Instant inicio;
+
+    @BeforeEach
+    void abrirAgenda() throws Exception {
+        profissional = conta("PROFISSIONAL");
+        cliente = conta("CLIENTE");
+        profissionalId = publicar(profissional);
+        servicoId = corpo(chamar(profissional, post(ME + "/servicos").content(SERVICO))
+            .andExpect(status().isCreated())).get("id").asLong();
+        var dia = LocalDate.now(FUSO).plusWeeks(2);
+        var faixa = Map.of("diaSemana", dia.getDayOfWeek().getValue(), "horaInicio", "09:00", "horaFim", "10:00");
+        chamar(profissional, put(ME + "/disponibilidades").content(json.writeValueAsBytes(Map.of("faixas", List.of(faixa)))))
+            .andExpect(status().isOk());
+        inicio = dia.atTime(9, 0).atZone(FUSO).toInstant();
+    }
+
+    private byte[] pedido(Instant horario) throws Exception {
+        return json.writeValueAsBytes(Map.of("profissionalId", profissionalId, "servicoId", servicoId, "inicio", horario));
+    }
+
+    private long reservar(String titular, Instant horario) throws Exception {
+        return corpo(chamar(titular, post(RESERVAS).content(pedido(horario)))
+            .andExpect(status().isCreated())).get("id").asLong();
+    }
+
+    private void moverParaPassado(long reservaId) {
+        db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", reservaId);
+    }
+
+    private long reservarEConcluir() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        moverParaPassado(reservaId);
+        chamar(profissional, patch(RESERVAS + "/" + reservaId + "/concluir")).andExpect(status().isNoContent());
+        return reservaId;
+    }
 
     @Test
     void duasThreadsDisputamOMesmoHorarioComUm201EUm409() throws Exception {
-        String pro = conta("PROFISSIONAL");
-        long id = publicar(pro);
-        long servico = corpo(chamar(pro, post(ME + "/servicos").content(SERVICO))).get("id").asLong();
-        var data = java.time.LocalDate.now().plusWeeks(2);
-        chamar(pro, put(ME + "/disponibilidades").content(json.writeValueAsBytes(Map.of("faixas",
-            java.util.List.of(Map.of("diaSemana", data.getDayOfWeek().getValue(), "horaInicio", "09:00", "horaFim", "10:00"))))))
-            .andExpect(status().isOk());
-        var inicio = data.atTime(9, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
-        byte[] pedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", inicio));
-        String rota = "/api/agendamentos";
-        String primeiro = conta("CLIENTE");
-        String segundo = conta("CLIENTE");
-        var barreira = new java.util.concurrent.CyclicBarrier(2);
-        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var respostas = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
-            for (String cliente : java.util.List.of(primeiro, segundo))
+        String outroCliente = conta("CLIENTE");
+        byte[] dados = pedido(inicio);
+        var barreira = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var respostas = new ArrayList<Future<Integer>>();
+            for (String titular : List.of(cliente, outroCliente)) {
                 respostas.add(executor.submit(() -> {
-                    barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
-                    return chamar(cliente, post(rota).content(pedido)).andReturn().getResponse().getStatus();
+                    barreira.await(10, TimeUnit.SECONDS);
+                    return chamar(titular, post(RESERVAS).content(dados)).andReturn().getResponse().getStatus();
                 }));
-            assertThat(java.util.List.of(respostas.get(0).get(), respostas.get(1).get())).containsExactlyInAnyOrder(201, 409);
+            }
+            assertThat(List.of(respostas.get(0).get(), respostas.get(1).get())).containsExactlyInAnyOrder(201, 409);
         }
-        var lista = corpo(chamar(pro, get(rota + "/meus")).andExpect(status().isOk()));
+        var lista = corpo(chamar(profissional, get(RESERVAS + "/meus")).andExpect(status().isOk()));
         assertThat(lista.get("totalElements").asLong()).isOne();
-        assertThat(db.queryForObject("SELECT count(*) FROM agendamento WHERE profissional_id=?", Long.class, id)).isOne();
+        assertThat(db.queryForObject("SELECT count(*) FROM agendamento WHERE profissional_id=?", Long.class, profissionalId)).isOne();
     }
 
     @Test
-    void cancelaReagendaConcluiERegistraRecebimento() throws Exception {
-        String pro = conta("PROFISSIONAL");
-        long id = publicar(pro);
-        long servico = corpo(chamar(pro, post(ME + "/servicos").content(SERVICO))).get("id").asLong();
-        var data = java.time.LocalDate.now().plusWeeks(2);
-        chamar(pro, put(ME + "/disponibilidades").content(json.writeValueAsBytes(Map.of("faixas",
-            java.util.List.of(Map.of("diaSemana", data.getDayOfWeek().getValue(), "horaInicio", "09:00", "horaFim", "10:00"))))))
-            .andExpect(status().isOk());
-        var inicio = data.atTime(9, 0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
-        byte[] pedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", inicio));
-        String rota = "/api/agendamentos";
-        String primeiro = conta("CLIENTE");
-        String segundo = conta("CLIENTE");
-        var barreira = new java.util.concurrent.CyclicBarrier(2);
-        long reserva = corpo(chamar(primeiro, post(rota).content(pedido)).andExpect(status().isCreated())).get("id").asLong();
+    void bloqueioPermiteAdjacenciaERejeitaSobreposicaoComReserva() throws Exception {
+        reservar(cliente, inicio);
         byte[] parcial = json.writeValueAsBytes(Map.of("inicio", inicio.plusSeconds(1800), "fim", inicio.plusSeconds(3600), "motivo", "Pausa"));
         byte[] adjacente = json.writeValueAsBytes(Map.of("inicio", inicio.plusSeconds(2700), "fim", inicio.plusSeconds(3600), "motivo", "Pausa"));
-        chamar(pro, post(ME + "/bloqueios").content(parcial)).andExpect(status().isConflict());
-        long pausa = corpo(chamar(pro, post(ME + "/bloqueios").content(adjacente)).andExpect(status().isCreated())).get("id").asLong();
-        chamar(pro, put(ME + "/bloqueios/" + pausa).content(parcial)).andExpect(status().isConflict());
-        chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("Consulta", "Retorno"))).andExpect(status().isOk());
-        chamar(pro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].servico").value("Consulta"));
-        chamar(pro, delete(ME + "/servicos/" + servico)).andExpect(status().isConflict())
+        chamar(profissional, post(ME + "/bloqueios").content(parcial)).andExpect(status().isConflict());
+        long pausa = corpo(chamar(profissional, post(ME + "/bloqueios").content(adjacente)).andExpect(status().isCreated())).get("id").asLong();
+        chamar(profissional, put(ME + "/bloqueios/" + pausa).content(parcial)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void reservaPreservaNomeDoServicoEImpedeExcluirServicoOuPerfil() throws Exception {
+        reservar(cliente, inicio);
+        chamar(profissional, put(ME + "/servicos/" + servicoId).content(SERVICO.replace("Consulta", "Retorno"))).andExpect(status().isOk());
+        chamar(profissional, get(RESERVAS + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].servico").value("Consulta"));
+        chamar(profissional, delete(ME + "/servicos/" + servicoId)).andExpect(status().isConflict())
             .andExpect(jsonPath("$.codigo").value("SERVICO_COM_RESERVAS"));
-        chamar(pro, delete(ME)).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PERFIL_COM_RESERVAS"));
-        chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=false")).andExpect(status().isNoContent());
-        chamar(primeiro, get(BASE + "/" + id + "/servicos")).andExpect(jsonPath("$.content").isEmpty());
-        chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=true")).andExpect(status().isNoContent());
-        String cancelar = rota + "/" + reserva + "/cancelar?versao=0";
+        chamar(profissional, delete(ME)).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PERFIL_COM_RESERVAS"));
+    }
+
+    @Test
+    void servicoDesativadoSomeDoCatalogoPublico() throws Exception {
+        chamar(profissional, patch(ME + "/servicos/" + servicoId + "/ativo?ativo=false")).andExpect(status().isNoContent());
+        chamar(cliente, get(BASE + "/" + profissionalId + "/servicos")).andExpect(jsonPath("$.content").isEmpty());
+        chamar(profissional, patch(ME + "/servicos/" + servicoId + "/ativo?ativo=true")).andExpect(status().isNoContent());
+        chamar(cliente, get(BASE + "/" + profissionalId + "/servicos")).andExpect(jsonPath("$.content[0].id").value(servicoId));
+    }
+
+    @Test
+    void cancelarDuasVezesLiberaAVagaEMantemOHistorico() throws Exception {
+        long reserva = reservar(cliente, inicio);
+        String cancelar = RESERVAS + "/" + reserva + "/cancelar?versao=0";
         chamar(conta("CLIENTE"), patch(cancelar)).andExpect(status().isNotFound());
-        chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
-        chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
-        long nova = corpo(chamar(primeiro, post(rota).content(pedido)).andExpect(status().isCreated())).get("id").asLong();
-        chamar(pro, get(rota + "/meus?grupo=HISTORICO")).andExpect(jsonPath("$.content[0].id").value(reserva));
-        var destino = inicio.plus(java.time.Duration.ofDays(14));
-        var pedidoTroca = json.writeValueAsBytes(Map.of("inicio", destino,"versao",0));
-        String troca = rota + "/" + nova + "/reagendar";
-        chamar(segundo, patch(troca).content(pedidoTroca)).andExpect(status().isNotFound());
-        chamar(pro, patch(troca).content(pedidoTroca)).andExpect(status().isForbidden());
-        chamar(primeiro, patch(troca).content(json.writeValueAsBytes(Map.of("inicio", destino.plusSeconds(60),"versao",0))))
+        chamar(profissional, patch(cancelar)).andExpect(status().isNoContent());
+        chamar(profissional, patch(cancelar)).andExpect(status().isNoContent());
+        reservar(cliente, inicio);
+        chamar(profissional, get(RESERVAS + "/meus?grupo=HISTORICO")).andExpect(jsonPath("$.content[0].id").value(reserva));
+    }
+
+    @Test
+    void reagendarExigeQueOClienteSejaTitular() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        String outroCliente = conta("CLIENTE");
+        var destino = inicio.plus(Duration.ofDays(14));
+        var pedidoTroca = json.writeValueAsBytes(Map.of("inicio", destino, "versao", 0));
+        String troca = RESERVAS + "/" + reservaId + "/reagendar";
+        chamar(outroCliente, patch(troca).content(pedidoTroca)).andExpect(status().isNotFound());
+        chamar(profissional, patch(troca).content(pedidoTroca)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reagendarRejeitaHorarioForaDaGradeEPreservaOrigem() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        var destino = inicio.plus(Duration.ofDays(14));
+        String troca = RESERVAS + "/" + reservaId + "/reagendar";
+        chamar(cliente, patch(troca).content(json.writeValueAsBytes(Map.of("inicio", destino.plusSeconds(60), "versao", 0))))
             .andExpect(status().isConflict());
-        chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()));
-        chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("99.90","150.00"))).andExpect(status().isOk());
-        chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isNoContent());
-        chamar(pro, patch(rota + "/" + nova + "/cancelar?versao=0")).andExpect(status().isConflict())
+        chamar(cliente, get(RESERVAS + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()));
+    }
+
+    @Test
+    void reagendarNaoPermiteVagaOcupada() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        String outroCliente = conta("CLIENTE");
+        var destino = inicio.plus(Duration.ofDays(7));
+        long ocupadaId = reservar(outroCliente, destino);
+        var troca = json.writeValueAsBytes(Map.of("inicio", destino, "versao", 0));
+
+        chamar(cliente, patch(RESERVAS + "/" + reservaId + "/reagendar").content(troca))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("HORARIO_INDISPONIVEL"));
+        chamar(cliente, get(RESERVAS + "/meus?grupo=PROXIMAS"))
+            .andExpect(jsonPath("$.content[0].id").value(reservaId))
+            .andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()))
+            .andExpect(jsonPath("$.content[0].versao").value(0));
+        chamar(outroCliente, get(RESERVAS + "/meus?grupo=PROXIMAS"))
+            .andExpect(jsonPath("$.content[0].id").value(ocupadaId))
+            .andExpect(jsonPath("$.content[0].inicio").value(destino.toString()));
+    }
+
+    @Test
+    void reagendarPreservaPrecoOriginalEInvalidaVersaoAnterior() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        var destino = inicio.plus(Duration.ofDays(14));
+        var pedidoTroca = json.writeValueAsBytes(Map.of("inicio", destino, "versao", 0));
+        String troca = RESERVAS + "/" + reservaId + "/reagendar";
+        chamar(profissional, put(ME + "/servicos/" + servicoId).content(SERVICO.replace("99.90", "150.00"))).andExpect(status().isOk());
+        chamar(cliente, patch(troca).content(pedidoTroca)).andExpect(status().isNoContent());
+        chamar(profissional, patch(RESERVAS + "/" + reservaId + "/cancelar?versao=0")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.codigo").value("RESERVA_ALTERADA"));
-        chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isConflict());
-        chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(destino.toString()))
+        chamar(cliente, patch(troca).content(pedidoTroca)).andExpect(status().isConflict());
+        chamar(cliente, get(RESERVAS + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(destino.toString()))
             .andExpect(jsonPath("$.content[0].preco").value(99.9));
-        chamar(primeiro, get(BASE + "?busca=fisio")).andExpect(jsonPath("$.totalElements").isNumber());
-        chamar(primeiro, get(BASE + "?busca=especialidadeinexistente")).andExpect(jsonPath("$.totalElements").value(0));
-        var indicadores = ME + "/indicadores?mes=" + java.time.YearMonth.from(destino.atZone(java.time.ZoneId.of("America/Sao_Paulo")));
-        chamar(primeiro, get(indicadores)).andExpect(status().isForbidden());
-        chamar(pro, get(ME + "/indicadores?mes=2026-13")).andExpect(status().isBadRequest());
-        chamar(pro, get(indicadores)).andExpect(status().isOk())
+    }
+
+    @Test
+    void buscaDoCatalogoFiltraPorEspecialidade() throws Exception {
+        chamar(cliente, get(BASE + "?busca=fisio")).andExpect(jsonPath("$.totalElements").isNumber());
+        chamar(cliente, get(BASE + "?busca=especialidadeinexistente")).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void indicadoresDoMesSomamReservasAbertasDoProfissional() throws Exception {
+        reservar(cliente, inicio);
+        var indicadores = ME + "/indicadores?mes=" + YearMonth.from(inicio.atZone(FUSO));
+        chamar(cliente, get(indicadores)).andExpect(status().isForbidden());
+        chamar(profissional, get(ME + "/indicadores?mes=2026-13")).andExpect(status().isBadRequest());
+        chamar(profissional, get(indicadores)).andExpect(status().isOk())
             .andExpect(jsonPath("$.abertos").value(1)).andExpect(jsonPath("$.valorAberto").value(99.9))
             .andExpect(jsonPath("$.valorConcluido").value(0)).andExpect(jsonPath("$.semPreco").value(0));
-        var outraData = data.plusWeeks(1).atTime(9,0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
-        byte[] outroPedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", outraData));
-        byte[] outroBloqueio = json.writeValueAsBytes(Map.of("inicio", outraData, "fim", outraData.plusSeconds(2700), "motivo", "Pausa"));
-        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+    }
+
+    @Test
+    void bloquearEReservarSimultaneamentePermiteSomenteUmaOperacao() throws Exception {
+        var barreira = new CyclicBarrier(2);
+        byte[] dados = pedido(inicio);
+        byte[] outroBloqueio = json.writeValueAsBytes(Map.of("inicio", inicio, "fim", inicio.plusSeconds(2700), "motivo", "Pausa"));
+        try (var executor = Executors.newFixedThreadPool(2)) {
             var marcar = executor.submit(() -> {
-                barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
-                return chamar(primeiro, post(rota).content(outroPedido)).andReturn().getResponse();
+                barreira.await(10, TimeUnit.SECONDS);
+                return chamar(cliente, post(RESERVAS).content(dados)).andReturn().getResponse();
             });
             var bloquear = executor.submit(() -> {
-                barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
-                return chamar(pro, post(ME + "/bloqueios").content(outroBloqueio)).andReturn().getResponse();
+                barreira.await(10, TimeUnit.SECONDS);
+                return chamar(profissional, post(ME + "/bloqueios").content(outroBloqueio)).andReturn().getResponse();
             });
             var marcada = marcar.get();
-            assertThat(java.util.List.of(marcada.getStatus(), bloquear.get().getStatus())).containsExactlyInAnyOrder(201,409);
-            if (marcada.getStatus() == 201) {
-                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar?versao=0"))
-                    .andExpect(status().isNoContent());
-            }
+            assertThat(List.of(marcada.getStatus(), bloquear.get().getStatus())).containsExactlyInAnyOrder(201, 409);
         }
-        db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
-        chamar(primeiro, patch(rota + "/" + nova + "/cancelar?versao=1")).andExpect(status().isConflict());
-        chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());
-        var smtp = new org.springframework.mail.javamail.JavaMailSenderImpl();
+    }
+
+    @Test
+    void clienteNaoPodeCancelarPertoDoInicio() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", reservaId);
+        chamar(cliente, patch(RESERVAS + "/" + reservaId + "/cancelar?versao=0")).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("CANCELAMENTO_INDISPONIVEL"));
+    }
+
+    @Test
+    void profissionalNaoPodeReservarComoCliente() throws Exception {
+        chamar(profissional, post(RESERVAS).content(pedido(inicio))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lembreteExigeEmailVerificadoEEnviaUmaVezApenasParaReservaConfirmada() throws Exception {
+        long cancelada = reservar(cliente, inicio);
+        chamar(profissional, patch(RESERVAS + "/" + cancelada + "/cancelar?versao=0")).andExpect(status().isNoContent());
+        long reservaId = reservar(cliente, inicio);
+        db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", reservaId);
+        var smtp = new JavaMailSenderImpl();
         smtp.setHost(mailpit.getHost());
         smtp.setPort(mailpit.getMappedPort(1025));
-        var lembretes = new br.com.agendafacil.notificacao.Lembretes(db, smtp, "agenda@example.test");
-        db.update("UPDATE agendamento SET inicio=now()+interval '20 minutes', fim=now()+interval '65 minutes' WHERE id=?", reserva);
+        var lembretes = new Lembretes(db, smtp, "agenda@example.test");
+        db.update("UPDATE agendamento SET inicio=now()+interval '20 minutes', fim=now()+interval '65 minutes' WHERE id=?", cancelada);
         lembretes.enviar();
-        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isFalse();
-        db.update("UPDATE usuario SET email_verificado=true WHERE id=(SELECT cliente_id FROM agendamento WHERE id=?)", nova);
-        db.update("UPDATE agendamento SET lembrete_tentativa=? WHERE id=?", java.util.UUID.randomUUID(), nova);
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, reservaId)).isFalse();
+        db.update("UPDATE usuario SET email_verificado=true WHERE id=(SELECT cliente_id FROM agendamento WHERE id=?)", reservaId);
+        db.update("UPDATE agendamento SET lembrete_tentativa=? WHERE id=?", UUID.randomUUID(), reservaId);
         assertThat(lembretes.enviar().pendentesDeConferencia()).isEqualTo(1);
-        db.update("UPDATE agendamento SET lembrete_tentativa=NULL WHERE id=?", nova);
+        db.update("UPDATE agendamento SET lembrete_tentativa=NULL WHERE id=?", reservaId);
         assertThat(lembretes.enviar().enviados()).isOne();
         assertThat(lembretes.enviar().enviados()).isZero();
-        try (var http = java.net.http.HttpClient.newHttpClient()) {
-            var uri = java.net.URI.create("http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages");
-            var resposta = http.send(java.net.http.HttpRequest.newBuilder(uri).GET().build(),
-                java.net.http.HttpResponse.BodyHandlers.ofString());
+        try (var http = HttpClient.newHttpClient()) {
+            var uri = URI.create("http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages");
+            var resposta = http.send(HttpRequest.newBuilder(uri).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
             assertThat(json.readTree(resposta.body()).get("total").asInt()).isEqualTo(1);
         }
-        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isTrue();
-        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, reserva)).isFalse();
-        String concluir = rota + "/" + nova + "/concluir";
-        chamar(primeiro, patch(concluir)).andExpect(status().isForbidden());
-        chamar(pro, patch(concluir)).andExpect(status().isConflict());
-        db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", nova);
-        chamar(pro, patch(concluir)).andExpect(status().isNoContent());
-        chamar(pro, patch(concluir)).andExpect(status().isNoContent());
-        String avaliacao = rota + "/" + nova + "/avaliacao";
-        byte[] cinco = json.writeValueAsBytes(Map.of("nota",5));
-        chamar(segundo, put(avaliacao).content(cinco)).andExpect(status().isNotFound());
-        chamar(primeiro, put(avaliacao).content(cinco)).andExpect(status().isNoContent());
-        chamar(primeiro, put(avaliacao).content(json.writeValueAsBytes(Map.of("nota",4)))).andExpect(status().isNoContent());
-        String apresentacao = BASE + "/" + id + "/apresentacao";
-        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.media").value(4.0))
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, reservaId)).isTrue();
+        assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, cancelada)).isFalse();
+    }
+
+    @Test
+    void concluirSoAposTerminoDoAtendimento() throws Exception {
+        long reservaId = reservar(cliente, inicio);
+        String concluir = RESERVAS + "/" + reservaId + "/concluir";
+        chamar(cliente, patch(concluir)).andExpect(status().isForbidden());
+        db.update("UPDATE agendamento SET inicio=now()-interval '10 minutes', fim=now()+interval '35 minutes' WHERE id=?", reservaId);
+        chamar(profissional, patch(concluir)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("CONCLUSAO_INDISPONIVEL"));
+        moverParaPassado(reservaId);
+        chamar(profissional, patch(concluir)).andExpect(status().isNoContent());
+        chamar(profissional, patch(concluir)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void avaliacaoDoTitularAtualizaMediaSemDuplicarNota() throws Exception {
+        long reservaId = reservarEConcluir();
+        String outroCliente = conta("CLIENTE");
+        String avaliacao = RESERVAS + "/" + reservaId + "/avaliacao";
+        byte[] cinco = json.writeValueAsBytes(Map.of("nota", 5));
+        chamar(outroCliente, put(avaliacao).content(cinco)).andExpect(status().isNotFound());
+        chamar(cliente, put(avaliacao).content(cinco)).andExpect(status().isNoContent());
+        chamar(cliente, put(avaliacao).content(json.writeValueAsBytes(Map.of("nota", 4)))).andExpect(status().isNoContent());
+        String apresentacao = BASE + "/" + profissionalId + "/apresentacao";
+        chamar(cliente, get(apresentacao)).andExpect(jsonPath("$.media").value(4.0))
             .andExpect(jsonPath("$.quantidade").value(1));
-        var imagem = new java.awt.image.BufferedImage(8,8,java.awt.image.BufferedImage.TYPE_INT_RGB);
-        var bytesFoto = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(imagem,"jpeg",bytesFoto);
-        var foto = json.writeValueAsBytes(Map.of("jpeg",java.util.Base64.getEncoder().encodeToString(bytesFoto.toByteArray())));
-        chamar(primeiro, put(ME + "/foto").content(foto)).andExpect(status().isForbidden());
-        chamar(pro, put(ME + "/foto").content(foto)).andExpect(status().isNoContent());
-        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.foto").isNotEmpty());
-        chamar(pro, delete(ME + "/foto")).andExpect(status().isNoContent());
-        String pagamento = rota + "/" + nova + "/recebimento?recebido=true&versao=";
-        long versao = db.queryForObject("select versao from agendamento where id=?", Long.class, nova);
-        chamar(primeiro, patch(pagamento + versao)).andExpect(status().isForbidden());
-        chamar(pro, patch(pagamento + versao)).andExpect(status().isNoContent());
-        chamar(pro, patch(pagamento + versao)).andExpect(status().isConflict());
-        var periodo = db.queryForObject("select to_char(inicio at time zone 'America/Sao_Paulo','YYYY-MM') from agendamento where id=?", String.class, nova);
-        chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(99.9));
-        chamar(pro, patch(pagamento.replace("true","false") + (versao+1))).andExpect(status().isNoContent());
-        chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(0));
-        chamar(pro, get(rota + "/avisos?reserva=" + nova))
+    }
+
+    @Test
+    void apenasProfissionalAtualizaFotoDoPerfil() throws Exception {
+        String apresentacao = BASE + "/" + profissionalId + "/apresentacao";
+        var imagem = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+        var bytesFoto = new ByteArrayOutputStream();
+        ImageIO.write(imagem, "jpeg", bytesFoto);
+        var foto = json.writeValueAsBytes(Map.of("jpeg", Base64.getEncoder().encodeToString(bytesFoto.toByteArray())));
+        chamar(cliente, put(ME + "/foto").content(foto)).andExpect(status().isForbidden());
+        chamar(profissional, put(ME + "/foto").content(foto)).andExpect(status().isNoContent());
+        chamar(cliente, get(apresentacao)).andExpect(jsonPath("$.foto").isNotEmpty());
+        chamar(profissional, delete(ME + "/foto")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void recebimentoExigeVersaoAtualEAtualizaIndicadoresEAvisos() throws Exception {
+        long reservaId = reservarEConcluir();
+        String pagamento = RESERVAS + "/" + reservaId + "/recebimento?recebido=true&versao=";
+        long versao = db.queryForObject("select versao from agendamento where id=?", Long.class, reservaId);
+        chamar(cliente, patch(pagamento + versao)).andExpect(status().isForbidden());
+        chamar(profissional, patch(pagamento + versao)).andExpect(status().isNoContent());
+        chamar(profissional, patch(pagamento + versao)).andExpect(status().isConflict());
+        var periodo = db.queryForObject("select to_char(inicio at time zone 'America/Sao_Paulo','YYYY-MM') from agendamento where id=?", String.class, reservaId);
+        chamar(profissional, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(99.9));
+        chamar(profissional, patch(pagamento.replace("true", "false") + (versao + 1))).andExpect(status().isNoContent());
+        chamar(profissional, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(0));
+        chamar(profissional, get(RESERVAS + "/avisos?reserva=" + reservaId))
             .andExpect(jsonPath("$.content[0].tipo").value("Recebimento desfeito"))
             .andExpect(jsonPath("$.content[1].tipo").value("Recebimento registrado"));
-        chamar(primeiro, get(rota + "/avisos?reserva=" + nova))
+        chamar(cliente, get(RESERVAS + "/avisos?reserva=" + reservaId))
             .andExpect(jsonPath("$.content[0].tipo").value("Atendimento concluído"));
-        chamar(pro, get(rota + "/meus?situacao=CONCLUIDO&nome=inexistente"))
+    }
+
+    @Test
+    void agendaMostraReservaConcluidaEHistoricoSobreviveARetiradaDoPerfil() throws Exception {
+        long reservaId = reservarEConcluir();
+        chamar(profissional, get(RESERVAS + "/meus?situacao=CONCLUIDO&nome=inexistente"))
             .andExpect(jsonPath("$.totalElements").value(0));
-        var agora = java.time.Instant.now();
-        var agenda = corpo(chamar(pro, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
+        var agora = Instant.now();
+        var agenda = corpo(chamar(profissional, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
             .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));
         assertThat(agenda.size()).isOne();
         assertThat(agenda.get(0).get("status").asText()).isEqualTo("CONCLUIDO");
-        chamar(pro, delete(ME)).andExpect(status().isNoContent());
-        chamar(primeiro, get(BASE + "/" + id)).andExpect(status().isNotFound());
-        chamar(pro, get(ME)).andExpect(jsonPath("$.ativo").value(false));
-        chamar(primeiro, get(rota + "/meus")).andExpect(status().isOk());
+        chamar(profissional, delete(ME)).andExpect(status().isNoContent());
+        chamar(cliente, get(BASE + "/" + profissionalId)).andExpect(status().isNotFound());
+        chamar(profissional, get(ME)).andExpect(jsonPath("$.ativo").value(false));
+        chamar(cliente, get(RESERVAS + "/meus")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(reservaId));
     }
-
 }

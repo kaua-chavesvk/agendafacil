@@ -19,7 +19,7 @@ flowchart LR
 ## Três decisões técnicas
 
 1. **Proteger o horário no banco.** Duas requisições podem enxergar a mesma vaga. A transação valida a disponibilidade e uma [restrição de exclusão do PostgreSQL](backend/src/main/resources/db/migration/V4__agendamento.sql) impede reservas sobrepostas para o mesmo profissional.
-2. **Usar JPA no catálogo e JDBC nas reservas.** O Spring Data JPA simplifica o cadastro de perfis e serviços. No [ReservaService](backend/src/main/java/br/com/agendafacil/agendamento/ReservaService.java), o JDBC deixa explícitos a ordem dos bloqueios, os filtros e as alterações condicionadas à versão da reserva.
+2. **Usar JPA no catálogo e JDBC nas reservas.** O catálogo usa repositórios Spring Data JPA para perfis e serviços. O [ReservaService](backend/src/main/java/br/com/agendafacil/agendamento/ReservaService.java) define quem pode alterar uma reserva e em que prazo. O [repositório JDBC](backend/src/main/java/br/com/agendafacil/agendamento/jdbc/ReservaJdbcRepository.java) executa as consultas e os bloqueios no PostgreSQL.
 3. **Preservar o combinado com o cliente.** A reserva guarda preço, duração e fuso. O reagendamento valida a nova vaga antes de liberar a antiga, preserva preço e duração e aplica o fuso atual do profissional.
 
 ## Como rodar em 2 minutos
@@ -42,6 +42,8 @@ Com Java 21, Maven e Docker disponíveis, execute o teste isolado.
 ```sh
 mvn -f backend/pom.xml -Dtest=ReservaIntegrationTest verify
 ```
+
+Na [tela de horários livres](frontend/src/features/disponibilidade/HorariosLivres.test.tsx), os testes verificam a confirmação da reserva e a remoção da vaga quando outro cliente a ocupa primeiro. Para rodá-los, execute `npm ci` e depois `npm test -- HorariosLivres` na pasta `frontend`.
 
 ## O produto
 
