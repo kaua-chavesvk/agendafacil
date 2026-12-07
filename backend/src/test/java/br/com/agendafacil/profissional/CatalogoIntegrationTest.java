@@ -198,6 +198,22 @@ class CatalogoIntegrationTest {
         db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", nova);
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
+        String avaliacao = rota + "/" + nova + "/avaliacao";
+        byte[] cinco = json.writeValueAsBytes(Map.of("nota",5));
+        chamar(segundo, put(avaliacao).content(cinco)).andExpect(status().isNotFound());
+        chamar(primeiro, put(avaliacao).content(cinco)).andExpect(status().isNoContent());
+        chamar(primeiro, put(avaliacao).content(json.writeValueAsBytes(Map.of("nota",4)))).andExpect(status().isNoContent());
+        String apresentacao = BASE + "/" + id + "/apresentacao";
+        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.media").value(4.0))
+            .andExpect(jsonPath("$.quantidade").value(1));
+        var imagem = new java.awt.image.BufferedImage(8,8,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytesFoto = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(imagem,"jpeg",bytesFoto);
+        var foto = json.writeValueAsBytes(Map.of("jpeg",java.util.Base64.getEncoder().encodeToString(bytesFoto.toByteArray())));
+        chamar(primeiro, put(ME + "/foto").content(foto)).andExpect(status().isForbidden());
+        chamar(pro, put(ME + "/foto").content(foto)).andExpect(status().isNoContent());
+        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.foto").isNotEmpty());
+        chamar(pro, delete(ME + "/foto")).andExpect(status().isNoContent());
         String pagamento = rota + "/" + nova + "/recebimento?recebido=true&versao=";
         long versao = db.queryForObject("select versao from agendamento where id=?", Long.class, nova);
         chamar(primeiro, patch(pagamento + versao)).andExpect(status().isForbidden());

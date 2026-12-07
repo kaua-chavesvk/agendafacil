@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TextField } from '@mui/material';
+import { Avaliacao } from '../profissionais/Apresentacao';
 import { Avisos } from './Avisos';
 import { baixarEvento } from './calendario';
 import { ConfirmarAcao } from '../../components/ConfirmarAcao';
@@ -16,6 +17,7 @@ export type Reserva = {
   servicoId: number;
   fusoAgenda: string;
   preco: number | null;
+  nota: number | null;
   recebido: boolean;
   versao: number;
   podeReagendar: boolean;
@@ -138,6 +140,9 @@ function Detalhe({
             <Alert severity="error">{errorMessage(pagamento.error)}</Alert>
           )}
         </>
+      )}
+      {cliente && reserva.status === 'CONCLUIDO' && (
+        <Avaliacao id={reserva.id} nota={reserva.nota} />
       )}
       <Avisos reserva={reserva.id} />
       {cancelar.isError && (

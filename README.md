@@ -12,6 +12,8 @@ Em **Profissionais**, o cliente escolhe o serviço e consulta os horários no fu
 
 Em **Minha conta → Avisos da agenda**, consulte as últimas alterações. Em **Minhas reservas**, filtre por nome, data no fuso da reserva e situação. Cada reserva tem seu histórico. Os registros começam na implantação do histórico, com importação dos recebimentos ainda marcados como pagos.
 
+Em **Área profissional**, publique sua foto e personalize a apresentação. O navegador recorta a imagem e o servidor regrava a miniatura sem os metadados originais. Após a conclusão, o cliente pode avaliar o atendimento de 1 a 5 estrelas em **Minhas reservas → Histórico**. O catálogo exibe a média e o total de avaliações. Alterar a nota substitui a anterior.
+
 ## Agenda e recebimentos
 
 O profissional configura os serviços e a disponibilidade, consulta os atendimentos na agenda e marca como recebido o valor de um serviço concluído. Em **Minha conta**, o resumo mensal mostra os valores recebidos e a receber, com exportação em CSV. Os valores são agrupados pelo mês do atendimento.

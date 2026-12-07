@@ -23,7 +23,7 @@ public class ReservasController {
     record Reserva(long id, String servico, String profissional, String cliente, String fuso,
                    Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo,
                    long profissionalId, long servicoId, java.math.BigDecimal preco, long versao,
-                   String fusoAgenda, boolean podeReagendar, boolean recebido) {}
+                   String fusoAgenda, boolean podeReagendar, boolean recebido, Integer nota) {}
 
     private final ConsultaHorarios horarios;
     private final JdbcTemplate db;
@@ -108,12 +108,13 @@ public class ReservasController {
         argumentos.add(pagina.getOffset());
         var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, a.fuso_reservado, a.inicio, a.fim, a.status, "
             + "a.profissional_id, a.servico_id, a.preco_reservado, a.versao, p.fuso, "
-            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute'), a.recebido_em IS NOT NULL "
+            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute'), a.recebido_em IS NOT NULL, a.nota "
             + TITULAR + filtro + " ORDER BY " + ordem + " LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
                     inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)),
-                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14), rs.getBoolean(15));
+                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14), rs.getBoolean(15),
+                    usuario.getPerfil()==Perfil.CLIENTE ? rs.getObject(16,Integer.class) : null);
             }, argumentos.toArray());
         return new PageImpl<>(reservas, pagina, total);
     }
