@@ -49,8 +49,6 @@ public class AuthController {
         return cookie(sessao.token(), sessao.expiraEmSegundos());
     }
 
-    private static final java.util.concurrent.atomic.AtomicBoolean origemRegistrada = new java.util.concurrent.atomic.AtomicBoolean();
-
     static String origem(HttpServletRequest req) {
         String ip = req.getHeader("x-vercel-forwarded-for");
         boolean vercel = "1".equals(System.getenv("VERCEL")) || "true".equals(System.getenv("AGENDA_PROXY_VERCEL"));

@@ -1,5 +1,6 @@
 package br.com.agendafacil.profissional;
 
+import br.com.agendafacil.shared.Pagina;
 import static br.com.agendafacil.profissional.CatalogoDtos.*;
 import br.com.agendafacil.usuario.Usuario;
 import jakarta.validation.Valid;
@@ -23,8 +24,8 @@ public class CatalogoController {
     }
 
     @GetMapping
-    Page<PerfilPublicado> listar(Pageable pagina, @RequestParam(defaultValue = "") String busca) {
-        return catalogo.listar(pagina, busca);
+    Pagina<PerfilPublicado> listar(Pageable pagina, @RequestParam(defaultValue = "") String busca) {
+        return Pagina.de(catalogo.listar(pagina, busca));
     }
 
     @GetMapping("/{id}")
@@ -33,8 +34,8 @@ public class CatalogoController {
     }
 
     @GetMapping("/{id}/servicos")
-    Page<Oferta> servicos(@PathVariable Long id, Pageable pagina) {
-        return ofertas.listarServicos(id, pagina);
+    Pagina<Oferta> servicos(@PathVariable Long id, Pageable pagina) {
+        return Pagina.de(ofertas.listarServicos(id, pagina));
     }
 
     @GetMapping("/me")
@@ -65,13 +66,13 @@ public class CatalogoController {
     }
 
     @GetMapping("/me/bloqueios")
-    Page<Pausa> bloqueios(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
-        return agenda.meusBloqueios(usuario.getId(), pagina);
+    Pagina<Pausa> bloqueios(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
+        return Pagina.de(agenda.meusBloqueios(usuario.getId(), pagina));
     }
 
     @GetMapping("/me/servicos")
-    Page<Oferta> meusServicos(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
-        return ofertas.meusServicos(usuario.getId(), pagina);
+    Pagina<Oferta> meusServicos(@AuthenticationPrincipal Usuario usuario, Pageable pagina) {
+        return Pagina.de(ofertas.meusServicos(usuario.getId(), pagina));
     }
 
     @PatchMapping("/me/servicos/{id}/ativo")
