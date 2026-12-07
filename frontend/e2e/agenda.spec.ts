@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { Temporal } from '@js-temporal/polyfill';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { readFile } from 'node:fs/promises';
 
 test('cliente reserva, profissional consulta e cancelamento libera o horário', async ({
   browser,
@@ -16,7 +17,15 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
     baseURL,
     viewport: { width: 1280, height: 900 },
   });
-  const cliente = await browser.newContext({ baseURL });
+  const cliente = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+    timezoneId: 'Europe/Lisbon',
+    locale: 'pt-BR',
+  });
   try {
     const profissional = await pro.newPage(),
       paciente = await cliente.newPage();
@@ -116,6 +125,19 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
     }
     await (await abrirHorarios()).click();
     await expect(paciente.getByText(/Reserva confirmada/)).toBeVisible();
+    const pasta = process.env.AGENDA_CAPTURA
+      ? dirname(resolve(process.env.AGENDA_CAPTURA))
+      : undefined;
+    if (pasta) {
+      await profissional.goto('/conta');
+      const resumo = profissional.getByRole('region', {
+        name: 'Indicadores mensais',
+      });
+      await expect(
+        resumo.getByText('Pagamentos de serviços concluídos'),
+      ).toBeVisible();
+      await resumo.screenshot({ path: resolve(pasta, 'resumo-mensal.png') });
+    }
     await profissional.getByRole('link', { name: 'Minha agenda' }).click();
     await profissional
       .getByRole('button', { name: 'Dia', exact: true })
@@ -144,7 +166,21 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
     await paciente
       .getByRole('button', { name: 'Salvar no calendário' })
       .click();
-    expect((await download).suggestedFilename()).toMatch(/^reserva-\d+\.ics$/);
+    const calendario = await download;
+    expect(calendario.suggestedFilename()).toMatch(/^reserva-\d+\.ics$/);
+    const arquivo = await calendario.path();
+    expect(arquivo).toBeTruthy();
+    const conteudo = await readFile(arquivo!, 'utf8');
+    const formatoIcs = (hora: string) => instante(hora).replace(/[-:]/g, '');
+    expect(conteudo).toContain('DTSTART:' + formatoIcs('09:45'));
+    expect(conteudo).toContain('DTEND:' + formatoIcs('10:30'));
+    expect(
+      await paciente.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    if (pasta)
+      await paciente
+        .locator('.account-main')
+        .screenshot({ path: resolve(pasta, 'reserva-celular.png') });
     await paciente.getByRole('button', { name: 'Cancelar reserva' }).click();
     await paciente
       .getByRole('dialog')

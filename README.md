@@ -1,10 +1,20 @@
 # AgendaFácil
 
-Plataforma de agendamento para clientes e profissionais. A aplicação inclui cadastro, login, catálogo de profissionais e gestão de serviços e horários.
+Clientes encontram profissionais, escolhem um horário livre e gerenciam suas reservas. Profissionais organizam a agenda e acompanham os valores recebidos por atendimento.
 
-[Abrir o AgendaFácil na Vercel](https://agendafacil-blush.vercel.app)
+[Abrir o AgendaFácil](https://agendafacil-blush.vercel.app)
 
-![Tela de acesso do AgendaFácil](docs/login.png)
+## Reservas pelo celular
+
+Em **Profissionais**, o cliente escolhe o serviço e consulta os horários no fuso de atendimento. Em **Minhas reservas**, pode reagendar, cancelar dentro do prazo ou baixar um arquivo de calendário com a nova data.
+
+<img src="docs/reserva-celular.png" width="390" alt="Reserva de exemplo no celular com o horário reagendado e a opção de salvar no calendário">
+
+## Agenda e recebimentos
+
+O profissional configura os serviços e a disponibilidade, consulta os atendimentos na agenda e marca como recebido o valor de um serviço concluído. Em **Minha conta**, o resumo mensal mostra os valores recebidos e a receber, com exportação em CSV. Os valores são agrupados pelo mês do atendimento.
+
+![Resumo mensal de uma conta profissional de demonstração](docs/resumo-mensal.png)
 
 ## Sobre o projeto
 
