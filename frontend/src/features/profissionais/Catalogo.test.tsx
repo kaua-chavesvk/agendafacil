@@ -36,6 +36,10 @@ it('consulta os serviços somente ao abrir o perfil', async () => {
     })
     .mockResolvedValueOnce({
       status: 200,
+      data: { foto: null, media: 4.5, quantidade: 2 },
+    })
+    .mockResolvedValueOnce({
+      status: 200,
       data: {
         content: [
           { id: 2, nome: 'Aula individual', preco: 80, duracaoMinutos: 50 },
@@ -45,10 +49,11 @@ it('consulta os serviços somente ao abrir o perfil', async () => {
     });
   mostrar(<Diretorio />);
   expect(await screen.findByText('Ana Lima')).toBeVisible();
-  expect(get).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText(/4,5 de 5/)).toBeVisible();
+  expect(get).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Ver serviços' }));
   expect(await screen.findByText('Aula individual')).toBeVisible();
-  expect(get.mock.calls[1][0]).toBe('/profissionais/7/servicos?page=0&size=10');
+  expect(get.mock.calls[2][0]).toBe('/profissionais/7/servicos?page=0&size=10');
   get.mockResolvedValueOnce({
     status: 200,
     data: {
@@ -70,7 +75,7 @@ it('consulta os serviços somente ao abrir o perfil', async () => {
   expect(
     await screen.findByText('Nenhum horário livre nesta data.'),
   ).toBeVisible();
-  expect(get.mock.calls[3][0]).toContain('servicoId=2&data=2031-02-02');
+  expect(get.mock.calls[4][0]).toContain('servicoId=2&data=2031-02-02');
 });
 
 it('preserva o rascunho da semana quando a API rejeita a alteração', async () => {
