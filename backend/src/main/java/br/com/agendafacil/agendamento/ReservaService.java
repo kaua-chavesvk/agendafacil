@@ -7,7 +7,7 @@ import br.com.agendafacil.usuario.*;
 import java.time.*;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
+import br.com.agendafacil.shared.Pagina;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,12 +41,12 @@ public class ReservaService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Reserva> meus(Usuario usuario, Pageable pagina, Grupo grupo, LocalDate data, String nome, String situacao) {
-        return reservas.listar(usuario.getId(), usuario.getPerfil(), pagina, grupo, data, nome, situacao, prazo);
+    public Pagina<Reserva> meus(Usuario usuario, Pageable pagina, Grupo grupo, LocalDate data, String nome, String situacao) {
+        return Pagina.de(reservas.listar(usuario.getId(), usuario.getPerfil(), pagina, grupo, data, nome, situacao, prazo));
     }
 
-    public Page<Movimento> avisos(Usuario usuario, Pageable pagina, Long reserva) {
-        return reservas.listarMovimentos(usuario.getId(), usuario.getPerfil(), pagina, reserva);
+    public Pagina<Movimento> avisos(Usuario usuario, Pageable pagina, Long reserva) {
+        return Pagina.de(reservas.listarMovimentos(usuario.getId(), usuario.getPerfil(), pagina, reserva));
     }
 
     @Transactional

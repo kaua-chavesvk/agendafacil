@@ -31,13 +31,13 @@ public class ReservasController {
                               @RequestParam(required=false) LocalDate data,
                               @RequestParam(defaultValue="") String nome,
                               @RequestParam(defaultValue="") String situacao) {
-        return Pagina.de(reservas.meus(usuario, pagina, grupo, data, nome, situacao));
+        return reservas.meus(usuario, pagina, grupo, data, nome, situacao);
     }
 
     @GetMapping("/avisos")
     public Pagina<Movimento> avisos(@AuthenticationPrincipal Usuario usuario, Pageable pagina,
                                   @RequestParam(required=false) Long reserva) {
-        return Pagina.de(reservas.avisos(usuario, pagina, reserva));
+        return reservas.avisos(usuario, pagina, reserva);
     }
 
     @PatchMapping("/{id}/reagendar")

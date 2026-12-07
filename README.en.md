@@ -47,6 +47,8 @@ The [available slots component tests](frontend/src/features/disponibilidade/Hora
 
 ## Product preview
 
+Reminders release the database lock before contacting SMTP. If a booking is rescheduled during delivery, the email can show the previous time. The attempt token preserves the reminder for the new time in the database. Holding the lock until SMTP replies would make rescheduling wait for the provider. The dashboard shows the current booking time. [Operational details](docs/guide.en.md).
+
 ![Professional calendar showing an appointment and a break](docs/agenda.png)
 
 [Mobile booking](docs/reserva-celular.png) · [Payments dashboard](docs/resumo-mensal.png) · [API, security, and operations](docs/guide.en.md)
