@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Button, MenuItem, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api/http';
 import axios from 'axios';
 import { iniciarSessao } from './session';
@@ -12,6 +12,7 @@ import { registrationSchema, type Registration } from './schema';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const {
     register,
     control,
@@ -19,7 +20,13 @@ export function RegisterPage() {
     formState: { errors },
   } = useForm<Registration>({
     resolver: zodResolver(registrationSchema),
-    defaultValues: { nome: '', email: '', senha: '', perfil: 'CLIENTE' },
+    defaultValues: {
+      nome: '',
+      email: '',
+      senha: '',
+      perfil:
+        params.get('perfil') === 'profissional' ? 'PROFISSIONAL' : 'CLIENTE',
+    },
   });
   const mutation = useMutation({
     mutationFn: async (dados: Registration) => {

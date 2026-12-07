@@ -1,0 +1,99 @@
+.inicio {
+  width: min(100%, 1080px);
+  min-width: 0;
+  color: #533249;
+}
+.inicio header,
+.inicio footer,
+.apresentacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.inicio a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 5px;
+}
+.apresentacao {
+  margin: clamp(40px, 8vw, 110px) 0;
+  gap: 6%;
+}
+.apresentacao section {
+  flex: 1;
+}
+.inicio h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4.7rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.inicio p {
+  font-size: 1.1rem;
+  line-height: 1.65;
+  margin: 24px 0;
+  color: #624e59;
+}
+.inicio .comecar {
+  display: inline-flex;
+  gap: 24px;
+  background: #633a52;
+  color: white;
+  padding: 15px 24px;
+  border-radius: 14px;
+  text-decoration: none;
+}
+.inicio .comecar:hover {
+  background: #47253b;
+}
+.inicio aside {
+  width: 43%;
+  background: #633a52;
+  border-radius: 28px;
+  padding: clamp(20px, 3vw, 42px);
+  color: white;
+  box-shadow: 0 22px 42px #633a5226;
+}
+.inicio small {
+  letter-spacing: 0.14em;
+  color: #ffdfce;
+}
+.inicio h2 {
+  font-size: 1.3rem;
+  margin: 0 0 6px;
+}
+.inicio aside h2 {
+  margin: 10px 0 24px;
+}
+.inicio aside div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 14px;
+  background: #fff8f3;
+  color: #533249;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.inicio aside .livre {
+  background: #d9f1e2;
+  color: #20503a;
+}
+.inicio footer {
+  border-top: 1px solid #dfcdc6;
+  padding: 28px 0;
+  flex-wrap: wrap;
+}
+.inicio footer div {
+  max-width: 560px;
+}
+@media (max-width: 760px) {
+  .apresentacao {
+    flex-direction: column;
+    gap: 36px;
+  }
+  .inicio aside {
+    width: 100%;
+  }
+}
