@@ -1,5 +1,6 @@
+import { baixarEvento } from './calendario';
 import { ConfirmarAcao } from '../../components/ConfirmarAcao';
-import { Alert } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { useOutletContext } from 'react-router-dom';
 import type { Account } from '../../auth/api';
 import { errorMessage } from '../../api/http';
@@ -34,7 +35,15 @@ const situacoes = {
   PENDENTE: 'Pendente',
 };
 
-function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
+function Detalhe({
+  reserva,
+  cliente,
+  proxima,
+}: {
+  reserva: Reserva;
+  cliente: boolean;
+  proxima: boolean;
+}) {
   const cancelar = useAlteracao();
   const pagamento = useAlteracao();
   const formato = new Intl.DateTimeFormat('pt-BR', {
@@ -57,6 +66,23 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
         {formato.format(new Date(reserva.inicio))} até{' '}
         {formato.format(new Date(reserva.fim))} ({reserva.fuso})
       </p>
+      {reserva.status === 'CONFIRMADO' && proxima && (
+        <div>
+          <Button
+            onClick={() =>
+              baixarEvento(
+                reserva,
+                cliente ? reserva.profissional : reserva.cliente,
+              )
+            }
+          >
+            Salvar no calendário
+          </Button>
+          <small>
+            Arquivo .ics. Se o horário mudar, importe a reserva novamente.
+          </small>
+        </div>
+      )}
       {ativa && <p>Cancelamento até {formato.format(limite)}.</p>}
       {cliente &&
         reserva.status === 'CONFIRMADO' &&
@@ -128,7 +154,11 @@ export function Reservas() {
             path={'/agendamentos/meus?grupo=' + grupo}
             vazio={vazio}
             render={(r) => (
-              <Detalhe reserva={r} cliente={conta.perfil === 'CLIENTE'} />
+              <Detalhe
+                reserva={r}
+                proxima={grupo === 'PROXIMAS'}
+                cliente={conta.perfil === 'CLIENTE'}
+              />
             )}
           />
         </section>
