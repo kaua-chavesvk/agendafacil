@@ -47,7 +47,7 @@ public class Lembretes {
 
     private void enviarSeElegivel(long id) {
         var mensagens = db.query("""
-            SELECT u.email, a.nome_servico servico, t.nome profissional, a.inicio, p.fuso
+            SELECT u.email, a.nome_servico servico, t.nome profissional, a.inicio, a.fuso_reservado fuso
             FROM agendamento a JOIN usuario u ON u.id=a.cliente_id
             JOIN profissional p ON p.id=a.profissional_id JOIN usuario t ON t.id=p.usuario_id
             JOIN servico s ON s.id=a.servico_id WHERE a.id=? AND

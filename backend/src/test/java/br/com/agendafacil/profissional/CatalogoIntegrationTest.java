@@ -126,6 +126,21 @@ class CatalogoIntegrationTest {
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
         long nova = corpo(chamar(primeiro, post(rota).content(pedido)).andExpect(status().isCreated())).get("id").asLong();
         chamar(pro, get(rota + "/meus?grupo=HISTORICO")).andExpect(jsonPath("$.content[0].id").value(reserva));
+        var destino = inicio.plus(java.time.Duration.ofDays(14));
+        var pedidoTroca = json.writeValueAsBytes(Map.of("inicio", destino,"versao",0));
+        String troca = rota + "/" + nova + "/reagendar";
+        chamar(segundo, patch(troca).content(pedidoTroca)).andExpect(status().isNotFound());
+        chamar(pro, patch(troca).content(pedidoTroca)).andExpect(status().isForbidden());
+        chamar(primeiro, patch(troca).content(json.writeValueAsBytes(Map.of("inicio", destino.plusSeconds(60),"versao",0))))
+            .andExpect(status().isConflict());
+        chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()));
+        chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("99.90","150.00"))).andExpect(status().isOk());
+        chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isNoContent());
+        chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isConflict());
+        chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(destino.toString()))
+            .andExpect(jsonPath("$.content[0].preco").value(99.9));
+        chamar(primeiro, get(BASE + "?busca=fisio")).andExpect(jsonPath("$.totalElements").isNumber());
+        chamar(primeiro, get(BASE + "?busca=especialidadeinexistente")).andExpect(jsonPath("$.totalElements").value(0));
         var outraData = data.plusWeeks(1).atTime(9,0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
         byte[] outroPedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", outraData));
         byte[] outroBloqueio = json.writeValueAsBytes(Map.of("inicio", outraData, "fim", outraData.plusSeconds(2700), "motivo", "Pausa"));

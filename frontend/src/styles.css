@@ -293,3 +293,43 @@ h1 {
     font-size: 0.78rem;
   }
 }
+
+.resumo-agenda {
+  background: #fff5ee;
+  border: 1px solid #ebded9;
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 28px);
+  margin-bottom: 28px;
+}
+.resumo-topo,
+.resumo-agenda li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.resumo-topo h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.resumo-agenda ul {
+  list-style: none;
+  padding: 0;
+}
+.resumo-agenda li {
+  padding: 14px 0;
+  border-top: 1px solid #ebded9;
+  overflow-wrap: anywhere;
+}
+.resumo-agenda time {
+  font-weight: 700;
+  color: #74391e;
+}
+.resumo-agenda a {
+  color: #75351f;
+  font-weight: 600;
+}
+.resumo-agenda small {
+  color: #634f48;
+}

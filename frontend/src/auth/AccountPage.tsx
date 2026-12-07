@@ -1,3 +1,4 @@
+import { Resumo } from '../features/agendamentos/Resumo';
 import { AvisoSessao, Sessoes } from './Sessoes';
 import { VerificarEmail } from './VerificarEmail';
 import { Alert, Button, CircularProgress } from '@mui/material';
@@ -107,6 +108,7 @@ export function MinhaConta() {
   return (
     <>
       <h1>Minha conta</h1>
+      <Resumo profissional={conta.perfil === 'PROFISSIONAL'} />
       <dl className="account-details">
         <div>
           <dt>Nome</dt>

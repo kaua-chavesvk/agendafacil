@@ -98,11 +98,13 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
       await expect(
         paciente.getByRole('heading', { name: 'Profissionais' }),
       ).toBeVisible();
-      await expect(paciente.locator('ul.catalog-list').first()).toBeVisible();
-      while ((await ficha.count()) === 0) {
-        await paciente.getByRole('button', { name: 'Próxima' }).click();
-        await expect(paciente.locator('ul.catalog-list').first()).toBeVisible();
-      }
+      await paciente
+        .getByLabel('Nome ou especialidade')
+        .fill('Fisioterapia ' + id);
+      await paciente
+        .getByRole('button', { name: 'Buscar', exact: true })
+        .click();
+      await expect(ficha).toHaveCount(1);
       await ficha.getByRole('button', { name: 'Ver serviços' }).click();
       await ficha.getByRole('button', { name: 'Ver horários livres' }).click();
       await ficha.getByLabel('Data do atendimento').fill(data.toString());
@@ -130,6 +132,14 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
         .locator('.agenda-profissional')
         .screenshot({ path: resolve(process.env.AGENDA_CAPTURA) });
     await paciente.getByRole('link', { name: 'Minhas reservas' }).click();
+    await paciente.getByRole('button', { name: 'Reagendar' }).click();
+    await paciente
+      .getByRole('dialog')
+      .getByRole('button', { name: /09:45/ })
+      .click();
+    await paciente.getByRole('button', { name: 'Confirmar troca' }).click();
+    await expect(paciente.getByText('Horário alterado.')).toBeVisible();
+    await expect(paciente.getByText(/09:45 até .*10:30/)).toBeVisible();
     await paciente.getByRole('button', { name: 'Cancelar reserva' }).click();
     await paciente
       .getByRole('dialog')

@@ -21,7 +21,9 @@ import org.springframework.web.bind.annotation.*;
 public class ReservasController {
     record Pedido(@NotNull @Positive Long profissionalId, @NotNull @Positive Long servicoId, @NotNull Instant inicio) {}
     record Reserva(long id, String servico, String profissional, String cliente, String fuso,
-                   Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo) {}
+                   Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo,
+                   long profissionalId, long servicoId, java.math.BigDecimal preco, long versao,
+                   String fusoAgenda, boolean podeReagendar) {}
 
     private final ConsultaHorarios horarios;
     private final JdbcTemplate db;
@@ -85,13 +87,60 @@ public class ReservasController {
         String ordem = grupo == Grupo.PROXIMAS ? "a.inicio, a.id" : "a.inicio DESC, a.id DESC";
         long id = usuario.getId();
         long total = db.queryForObject("SELECT count(*) " + TITULAR + filtro, Long.class, id, id);
-        var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, p.fuso, a.inicio, a.fim, a.status "
+        var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, a.fuso_reservado, a.inicio, a.fim, a.status, "
+            + "a.profissional_id, a.servico_id, a.preco_reservado, a.versao, p.fuso, "
+            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute') "
             + TITULAR + filtro + " ORDER BY " + ordem + " LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                    inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)));
+                    inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)),
+                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14));
             }, id, id, pagina.getPageSize(), pagina.getOffset());
         return new PageImpl<>(reservas, pagina, total);
+    }
+
+    public record Mudanca(@NotNull Instant inicio, @NotNull @PositiveOrZero Long versao) {}
+
+    @PatchMapping("/{id}/reagendar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void reagendar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id,
+                          @Valid @RequestBody Mudanca pedido) {
+        if (usuario.getPerfil() != Perfil.CLIENTE)
+            throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Apenas o cliente pode reagendar.");
+        // Mesma ordem de bloqueio usada na edição do catálogo e na criação de reservas.
+        var titulares = db.query("""
+            SELECT u.id FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
+            JOIN usuario u ON u.id=p.usuario_id WHERE a.id=? AND a.cliente_id=? FOR UPDATE OF u
+            """, (rs,i) -> rs.getLong(1), id, usuario.getId());
+        if (titulares.isEmpty()) throw ausente();
+        record Atual(long profissional, long servico, Instant inicio, Instant fim, String status, long versao, ZoneId fuso) {}
+        var atual = db.queryForObject("""
+            SELECT a.profissional_id, a.servico_id, a.inicio, a.fim, a.status, a.versao, p.fuso
+            FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
+            WHERE a.id=? AND a.cliente_id=? FOR UPDATE OF a
+            """, (rs,i) -> new Atual(rs.getLong(1), rs.getLong(2), rs.getTimestamp(3).toInstant(),
+                rs.getTimestamp(4).toInstant(), rs.getString(5), rs.getLong(6), ZoneId.of(rs.getString(7))),
+            id, usuario.getId());
+        if (atual.versao()!=pedido.versao() || !atual.status().equals("CONFIRMADO"))
+            throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "A reserva mudou. Atualize a lista.");
+        if (Instant.now().isAfter(atual.inicio().minus(prazo)))
+            throw erro(HttpStatus.CONFLICT, "PRAZO_ENCERRADO", "O prazo de reagendamento terminou.");
+        var data = pedido.inicio().atZone(atual.fuso()).toLocalDate();
+        var slot = horarios.listar(atual.profissional(), atual.servico(), data).stream()
+            .filter(h -> h.inicio().equals(pedido.inicio())).findFirst().orElseThrow(ReservasController::ocupado);
+        if (!Duration.between(slot.inicio(), slot.fim()).equals(Duration.between(atual.inicio(), atual.fim())))
+            throw erro(HttpStatus.CONFLICT, "DURACAO_ALTERADA", "A duração do serviço mudou. Consulte o profissional.");
+        try {
+            db.update("""
+                UPDATE agendamento SET inicio=?, fim=?, fuso_reservado=?, versao=versao+1, lembrete_enviado=false
+                WHERE id=?
+                """, Timestamp.from(slot.inicio()), Timestamp.from(slot.fim()), atual.fuso().getId(), id);
+        } catch (DataIntegrityViolationException e) {
+            if (e.getMostSpecificCause() instanceof java.sql.SQLException sql && "23P01".equals(sql.getSQLState()))
+                throw ocupado();
+            throw e;
+        }
     }
 
     @PatchMapping("/{id}/cancelar")
