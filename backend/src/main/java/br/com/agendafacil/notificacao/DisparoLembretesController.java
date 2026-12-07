@@ -18,11 +18,13 @@ class DisparoLembretesController {
     }
 
     @PostMapping("/api/interno/lembretes")
-    ResponseEntity<Void> disparar(@RequestHeader(value="Authorization", defaultValue="") String cabecalho) {
+    ResponseEntity<Lembretes.Resultado> disparar(@RequestHeader(value="Authorization", defaultValue="") String cabecalho) {
         if (segredo.isBlank() || !MessageDigest.isEqual(("Bearer " + segredo).getBytes(StandardCharsets.UTF_8),
                 cabecalho.getBytes(StandardCharsets.UTF_8))) return ResponseEntity.status(401).build();
         var servico = lembretes.getIfAvailable();
-        if (servico == null || servico.enviar() > 0) return ResponseEntity.status(503).build();
-        return ResponseEntity.noContent().build();
+        if (servico == null) return ResponseEntity.status(503).build();
+        var resultado = servico.enviar();
+        boolean revisar = resultado.falhas() > 0 || resultado.pendentesDeConferencia() > 0;
+        return ResponseEntity.status(revisar ? 503 : 200).body(resultado);
     }
 }

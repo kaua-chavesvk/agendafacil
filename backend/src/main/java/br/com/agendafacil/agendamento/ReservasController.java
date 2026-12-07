@@ -133,7 +133,7 @@ public class ReservasController {
             throw erro(HttpStatus.CONFLICT, "DURACAO_ALTERADA", "A duração do serviço mudou. Consulte o profissional.");
         try {
             db.update("""
-                UPDATE agendamento SET inicio=?, fim=?, fuso_reservado=?, versao=versao+1, lembrete_enviado=false
+                UPDATE agendamento SET inicio=?, fim=?, fuso_reservado=?, versao=versao+1, lembrete_enviado=false, lembrete_tentativa=null
                 WHERE id=?
                 """, Timestamp.from(slot.inicio()), Timestamp.from(slot.fim()), atual.fuso().getId(), id);
         } catch (DataIntegrityViolationException e) {
@@ -146,13 +146,15 @@ public class ReservasController {
     @PatchMapping("/{id}/cancelar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id) {
-        record Estado(Instant inicio, String status) {}
-        List<Estado> atual = db.query("SELECT a.inicio,a.status " + TITULAR + " AND a.id=? FOR UPDATE OF a",
-            (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2)), usuario.getId(), usuario.getId(), id);
+    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id, @RequestParam Long versao) {
+        record Estado(Instant inicio, String status, long versao) {}
+        List<Estado> atual = db.query("SELECT a.inicio,a.status,a.versao " + TITULAR + " AND a.id=? FOR UPDATE OF a",
+            (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2), rs.getLong(3)), usuario.getId(), usuario.getId(), id);
         if (atual.isEmpty()) throw ausente();
         var reserva = atual.getFirst();
         if (reserva.status().equals("CANCELADO")) return;
+        if (reserva.versao() != versao)
+            throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "A reserva mudou. Atualize a página e confira o horário.");
         if (reserva.status().equals("CONCLUIDO") || Instant.now().isAfter(reserva.inicio().minus(prazo)))
             throw erro(HttpStatus.CONFLICT, "CANCELAMENTO_INDISPONIVEL", "O prazo de cancelamento terminou.");
         db.update("UPDATE agendamento SET status='CANCELADO', versao=versao+1 WHERE id=?", id);

@@ -18,6 +18,6 @@ jobs:
           CHAVE: ${{ secrets.LEMBRETES_CHAVE }}
         run: |
           test -n "$CHAVE"
-          curl --fail --silent --show-error --max-time 240 --request POST \
+          curl --fail-with-body --silent --show-error --max-time 240 --request POST \
             --header "Authorization: Bearer $CHAVE" --header "X-Agenda-Request: 1" \
             https://agendafacil-blush.vercel.app/api/interno/lembretes

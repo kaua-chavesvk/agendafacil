@@ -96,7 +96,7 @@ function Detalhe({
           executar={() =>
             cancelar.mutate({
               method: 'patch',
-              url: '/agendamentos/' + reserva.id + '/cancelar',
+              url: '/agendamentos/' + reserva.id + '/cancelar?versao=' + reserva.versao,
             })
           }
         />

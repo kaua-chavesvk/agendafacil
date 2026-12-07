@@ -120,7 +120,7 @@ class CatalogoIntegrationTest {
         chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=false")).andExpect(status().isNoContent());
         chamar(primeiro, get(BASE + "/" + id + "/servicos")).andExpect(jsonPath("$.content").isEmpty());
         chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=true")).andExpect(status().isNoContent());
-        String cancelar = rota + "/" + reserva + "/cancelar";
+        String cancelar = rota + "/" + reserva + "/cancelar?versao=0";
         chamar(conta("CLIENTE"), patch(cancelar)).andExpect(status().isNotFound());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
@@ -136,6 +136,8 @@ class CatalogoIntegrationTest {
         chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()));
         chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("99.90","150.00"))).andExpect(status().isOk());
         chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isNoContent());
+        chamar(pro, patch(rota + "/" + nova + "/cancelar?versao=0")).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("RESERVA_ALTERADA"));
         chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isConflict());
         chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(destino.toString()))
             .andExpect(jsonPath("$.content[0].preco").value(99.9));
@@ -162,12 +164,12 @@ class CatalogoIntegrationTest {
             var marcada = marcar.get();
             assertThat(java.util.List.of(marcada.getStatus(), bloquear.get().getStatus())).containsExactlyInAnyOrder(201,409);
             if (marcada.getStatus() == 201) {
-                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar"))
+                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar?versao=0"))
                     .andExpect(status().isNoContent());
             }
         }
         db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
-        chamar(primeiro, patch(rota + "/" + nova + "/cancelar")).andExpect(status().isConflict());
+        chamar(primeiro, patch(rota + "/" + nova + "/cancelar?versao=1")).andExpect(status().isConflict());
         chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());
         var smtp = new org.springframework.mail.javamail.JavaMailSenderImpl();
         smtp.setHost(mailpit.getHost());
@@ -177,8 +179,11 @@ class CatalogoIntegrationTest {
         lembretes.enviar();
         assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isFalse();
         db.update("UPDATE usuario SET email_verificado=true WHERE id=(SELECT cliente_id FROM agendamento WHERE id=?)", nova);
-        lembretes.enviar();
-        lembretes.enviar();
+        db.update("UPDATE agendamento SET lembrete_tentativa=? WHERE id=?", java.util.UUID.randomUUID(), nova);
+        assertThat(lembretes.enviar().pendentesDeConferencia()).isEqualTo(1);
+        db.update("UPDATE agendamento SET lembrete_tentativa=NULL WHERE id=?", nova);
+        assertThat(lembretes.enviar().enviados()).isOne();
+        assertThat(lembretes.enviar().enviados()).isZero();
         try (var http = java.net.http.HttpClient.newHttpClient()) {
             var uri = java.net.URI.create("http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages");
             var resposta = http.send(java.net.http.HttpRequest.newBuilder(uri).GET().build(),
