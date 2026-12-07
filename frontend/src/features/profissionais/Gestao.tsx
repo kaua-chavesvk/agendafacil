@@ -2,6 +2,7 @@ import { ConfirmarAcao } from '../../components/ConfirmarAcao';
 import { Alert, Button, CircularProgress, TextField } from '@mui/material';
 import { errorMessage } from '../../api/http';
 import { meu, useAlteracao, useRecurso, type Perfil } from './catalogo';
+import { Apresentacao } from './Apresentacao';
 import { Servicos } from '../servicos/Servicos';
 import { Disponibilidades } from '../disponibilidade/Disponibilidades';
 import { Bloqueios } from '../disponibilidade/Bloqueios';
@@ -95,6 +96,7 @@ export function Gestao() {
       />
       {perfil.data && (
         <>
+          <Apresentacao id={perfil.data.id} editar />
           <Servicos />
           <Disponibilidades fuso={perfil.data.fuso} />
           <Bloqueios fuso={perfil.data.fuso} />

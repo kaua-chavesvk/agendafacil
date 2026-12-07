@@ -120,7 +120,7 @@ class CatalogoIntegrationTest {
         chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=false")).andExpect(status().isNoContent());
         chamar(primeiro, get(BASE + "/" + id + "/servicos")).andExpect(jsonPath("$.content").isEmpty());
         chamar(pro, patch(ME + "/servicos/" + servico + "/ativo?ativo=true")).andExpect(status().isNoContent());
-        String cancelar = rota + "/" + reserva + "/cancelar";
+        String cancelar = rota + "/" + reserva + "/cancelar?versao=0";
         chamar(conta("CLIENTE"), patch(cancelar)).andExpect(status().isNotFound());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
         chamar(pro, patch(cancelar)).andExpect(status().isNoContent());
@@ -136,6 +136,8 @@ class CatalogoIntegrationTest {
         chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(inicio.toString()));
         chamar(pro, put(ME + "/servicos/" + servico).content(SERVICO.replace("99.90","150.00"))).andExpect(status().isOk());
         chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isNoContent());
+        chamar(pro, patch(rota + "/" + nova + "/cancelar?versao=0")).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codigo").value("RESERVA_ALTERADA"));
         chamar(primeiro, patch(troca).content(pedidoTroca)).andExpect(status().isConflict());
         chamar(primeiro, get(rota + "/meus?grupo=PROXIMAS")).andExpect(jsonPath("$.content[0].inicio").value(destino.toString()))
             .andExpect(jsonPath("$.content[0].preco").value(99.9));
@@ -162,12 +164,12 @@ class CatalogoIntegrationTest {
             var marcada = marcar.get();
             assertThat(java.util.List.of(marcada.getStatus(), bloquear.get().getStatus())).containsExactlyInAnyOrder(201,409);
             if (marcada.getStatus() == 201) {
-                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar"))
+                chamar(pro, patch(rota + "/" + json.readTree(marcada.getContentAsByteArray()).get("id").asLong() + "/cancelar?versao=0"))
                     .andExpect(status().isNoContent());
             }
         }
         db.update("UPDATE agendamento SET inicio=now()+interval '30 minutes', fim=now()+interval '75 minutes' WHERE id=?", nova);
-        chamar(primeiro, patch(rota + "/" + nova + "/cancelar")).andExpect(status().isConflict());
+        chamar(primeiro, patch(rota + "/" + nova + "/cancelar?versao=1")).andExpect(status().isConflict());
         chamar(pro, post(rota).content(pedido)).andExpect(status().isForbidden());
         var smtp = new org.springframework.mail.javamail.JavaMailSenderImpl();
         smtp.setHost(mailpit.getHost());
@@ -177,8 +179,11 @@ class CatalogoIntegrationTest {
         lembretes.enviar();
         assertThat(db.queryForObject("SELECT lembrete_enviado FROM agendamento WHERE id=?", Boolean.class, nova)).isFalse();
         db.update("UPDATE usuario SET email_verificado=true WHERE id=(SELECT cliente_id FROM agendamento WHERE id=?)", nova);
-        lembretes.enviar();
-        lembretes.enviar();
+        db.update("UPDATE agendamento SET lembrete_tentativa=? WHERE id=?", java.util.UUID.randomUUID(), nova);
+        assertThat(lembretes.enviar().pendentesDeConferencia()).isEqualTo(1);
+        db.update("UPDATE agendamento SET lembrete_tentativa=NULL WHERE id=?", nova);
+        assertThat(lembretes.enviar().enviados()).isOne();
+        assertThat(lembretes.enviar().enviados()).isZero();
         try (var http = java.net.http.HttpClient.newHttpClient()) {
             var uri = java.net.URI.create("http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages");
             var resposta = http.send(java.net.http.HttpRequest.newBuilder(uri).GET().build(),
@@ -193,6 +198,22 @@ class CatalogoIntegrationTest {
         db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", nova);
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
+        String avaliacao = rota + "/" + nova + "/avaliacao";
+        byte[] cinco = json.writeValueAsBytes(Map.of("nota",5));
+        chamar(segundo, put(avaliacao).content(cinco)).andExpect(status().isNotFound());
+        chamar(primeiro, put(avaliacao).content(cinco)).andExpect(status().isNoContent());
+        chamar(primeiro, put(avaliacao).content(json.writeValueAsBytes(Map.of("nota",4)))).andExpect(status().isNoContent());
+        String apresentacao = BASE + "/" + id + "/apresentacao";
+        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.media").value(4.0))
+            .andExpect(jsonPath("$.quantidade").value(1));
+        var imagem = new java.awt.image.BufferedImage(8,8,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytesFoto = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(imagem,"jpeg",bytesFoto);
+        var foto = json.writeValueAsBytes(Map.of("jpeg",java.util.Base64.getEncoder().encodeToString(bytesFoto.toByteArray())));
+        chamar(primeiro, put(ME + "/foto").content(foto)).andExpect(status().isForbidden());
+        chamar(pro, put(ME + "/foto").content(foto)).andExpect(status().isNoContent());
+        chamar(primeiro, get(apresentacao)).andExpect(jsonPath("$.foto").isNotEmpty());
+        chamar(pro, delete(ME + "/foto")).andExpect(status().isNoContent());
         String pagamento = rota + "/" + nova + "/recebimento?recebido=true&versao=";
         long versao = db.queryForObject("select versao from agendamento where id=?", Long.class, nova);
         chamar(primeiro, patch(pagamento + versao)).andExpect(status().isForbidden());
@@ -202,6 +223,13 @@ class CatalogoIntegrationTest {
         chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(99.9));
         chamar(pro, patch(pagamento.replace("true","false") + (versao+1))).andExpect(status().isNoContent());
         chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(0));
+        chamar(pro, get(rota + "/avisos?reserva=" + nova))
+            .andExpect(jsonPath("$.content[0].tipo").value("Recebimento desfeito"))
+            .andExpect(jsonPath("$.content[1].tipo").value("Recebimento registrado"));
+        chamar(primeiro, get(rota + "/avisos?reserva=" + nova))
+            .andExpect(jsonPath("$.content[0].tipo").value("Atendimento concluído"));
+        chamar(pro, get(rota + "/meus?situacao=CONCLUIDO&nome=inexistente"))
+            .andExpect(jsonPath("$.totalElements").value(0));
         var agora = java.time.Instant.now();
         var agenda = corpo(chamar(pro, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
             .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));

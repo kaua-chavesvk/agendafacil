@@ -23,7 +23,7 @@ public class ReservasController {
     record Reserva(long id, String servico, String profissional, String cliente, String fuso,
                    Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo,
                    long profissionalId, long servicoId, java.math.BigDecimal preco, long versao,
-                   String fusoAgenda, boolean podeReagendar, boolean recebido) {}
+                   String fusoAgenda, boolean podeReagendar, boolean recebido, Integer nota) {}
 
     private final ConsultaHorarios horarios;
     private final JdbcTemplate db;
@@ -77,7 +77,10 @@ public class ReservasController {
     @GetMapping("/meus")
     @Transactional(readOnly = true)
     public Page<Reserva> meus(@AuthenticationPrincipal Usuario usuario, Pageable pagina,
-                              @RequestParam(defaultValue = "TODAS") Grupo grupo) {
+                              @RequestParam(defaultValue = "TODAS") Grupo grupo,
+                              @RequestParam(required=false) LocalDate data,
+                              @RequestParam(defaultValue="") String nome,
+                              @RequestParam(defaultValue="") String situacao) {
         String ativa = "(a.status IN ('PENDENTE','CONFIRMADO') AND a.fim > now())";
         String filtro = switch (grupo) {
             case TODAS -> "";
@@ -86,17 +89,61 @@ public class ReservasController {
         };
         String ordem = grupo == Grupo.PROXIMAS ? "a.inicio, a.id" : "a.inicio DESC, a.id DESC";
         long id = usuario.getId();
-        long total = db.queryForObject("SELECT count(*) " + TITULAR + filtro, Long.class, id, id);
+        var argumentos = new java.util.ArrayList<Object>(List.of(id, id));
+        if (data != null) {
+            filtro += " AND (a.inicio AT TIME ZONE a.fuso_reservado)::date=?";
+            argumentos.add(data);
+        }
+        if (!situacao.isBlank() && !situacao.equals("TODAS")) {
+            filtro += " AND a.status=?";
+            argumentos.add(situacao);
+        }
+        if (!nome.isBlank()) {
+            String coluna = usuario.getPerfil()==Perfil.CLIENTE ? "titular.nome" : "cliente.nome";
+            filtro += " AND strpos(lower(" + coluna + "),lower(?))>0";
+            argumentos.add(nome.strip());
+        }
+        long total = db.queryForObject("SELECT count(*) " + TITULAR + filtro, Long.class, argumentos.toArray());
+        argumentos.add(pagina.getPageSize());
+        argumentos.add(pagina.getOffset());
         var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, a.fuso_reservado, a.inicio, a.fim, a.status, "
             + "a.profissional_id, a.servico_id, a.preco_reservado, a.versao, p.fuso, "
-            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute'), a.recebido_em IS NOT NULL "
+            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute'), a.recebido_em IS NOT NULL, a.nota "
             + TITULAR + filtro + " ORDER BY " + ordem + " LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
                     inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)),
-                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14), rs.getBoolean(15));
-            }, id, id, pagina.getPageSize(), pagina.getOffset());
+                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14), rs.getBoolean(15),
+                    usuario.getPerfil()==Perfil.CLIENTE ? rs.getObject(16,Integer.class) : null);
+            }, argumentos.toArray());
         return new PageImpl<>(reservas, pagina, total);
+    }
+
+    record Movimento(long id, String tipo, String servico, Instant momento, Instant inicio, String fuso,
+                     java.math.BigDecimal valor) {}
+
+    @GetMapping("/avisos")
+    public Page<Movimento> avisos(@AuthenticationPrincipal Usuario usuario, Pageable pagina,
+                                  @RequestParam(required=false) Long reserva) {
+        boolean profissional = usuario.getPerfil()==Perfil.PROFISSIONAL;
+        String origem = """
+            FROM movimento m JOIN agendamento a ON a.id=m.reserva_id
+            JOIN profissional p ON p.id=a.profissional_id WHERE
+            """ + (profissional ? "p.usuario_id=?" : "a.cliente_id=? AND m.tipo NOT LIKE 'Recebimento%'");
+        var args = new java.util.ArrayList<Object>();
+        args.add(usuario.getId());
+        if (reserva != null) {
+            origem += " AND a.id=?";
+            args.add(reserva);
+        }
+        long total = db.queryForObject("SELECT count(*) " + origem, Long.class, args.toArray());
+        args.add(pagina.getPageSize());
+        args.add(pagina.getOffset());
+        var itens = db.query("SELECT m.id,m.tipo,a.nome_servico,m.momento,m.inicio,m.fuso,m.valor "
+            + origem + " ORDER BY m.id DESC LIMIT ? OFFSET ?", (rs,i) ->
+            new Movimento(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getTimestamp(4).toInstant(),
+                rs.getTimestamp(5).toInstant(),rs.getString(6),rs.getBigDecimal(7)),args.toArray());
+        return new PageImpl<>(itens,pagina,total);
     }
 
     public record Mudanca(@NotNull Instant inicio, @NotNull @PositiveOrZero Long versao) {}
@@ -133,7 +180,7 @@ public class ReservasController {
             throw erro(HttpStatus.CONFLICT, "DURACAO_ALTERADA", "A duração do serviço mudou. Consulte o profissional.");
         try {
             db.update("""
-                UPDATE agendamento SET inicio=?, fim=?, fuso_reservado=?, versao=versao+1, lembrete_enviado=false
+                UPDATE agendamento SET inicio=?, fim=?, fuso_reservado=?, versao=versao+1, lembrete_enviado=false, lembrete_tentativa=null
                 WHERE id=?
                 """, Timestamp.from(slot.inicio()), Timestamp.from(slot.fim()), atual.fuso().getId(), id);
         } catch (DataIntegrityViolationException e) {
@@ -146,13 +193,16 @@ public class ReservasController {
     @PatchMapping("/{id}/cancelar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id) {
-        record Estado(Instant inicio, String status) {}
-        List<Estado> atual = db.query("SELECT a.inicio,a.status " + TITULAR + " AND a.id=? FOR UPDATE OF a",
-            (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2)), usuario.getId(), usuario.getId(), id);
+    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id, @RequestParam(required=false) Long versao) {
+        if (versao == null) throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "Atualize a página e confira o horário antes de cancelar.");
+        record Estado(Instant inicio, String status, long versao) {}
+        List<Estado> atual = db.query("SELECT a.inicio,a.status,a.versao " + TITULAR + " AND a.id=? FOR UPDATE OF a",
+            (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2), rs.getLong(3)), usuario.getId(), usuario.getId(), id);
         if (atual.isEmpty()) throw ausente();
         var reserva = atual.getFirst();
         if (reserva.status().equals("CANCELADO")) return;
+        if (reserva.versao() != versao)
+            throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "A reserva mudou. Atualize a página e confira o horário.");
         if (reserva.status().equals("CONCLUIDO") || Instant.now().isAfter(reserva.inicio().minus(prazo)))
             throw erro(HttpStatus.CONFLICT, "CANCELAMENTO_INDISPONIVEL", "O prazo de cancelamento terminou.");
         db.update("UPDATE agendamento SET status='CANCELADO', versao=versao+1 WHERE id=?", id);

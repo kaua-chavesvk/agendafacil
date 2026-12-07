@@ -1,3 +1,4 @@
+import { Apresentacao } from './Apresentacao';
 import { useState } from 'react';
 import { HorariosLivres } from '../disponibilidade/HorariosLivres';
 import { Button, TextField } from '@mui/material';
@@ -9,6 +10,7 @@ function Ficha({ perfil }: { perfil: Perfil }) {
   return (
     <>
       <h2>{perfil.nome}</h2>
+      <Apresentacao id={perfil.id} />
       <strong>{perfil.especialidade}</strong>
       {perfil.bio && <p className="bio">{perfil.bio}</p>}
       <Button aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
