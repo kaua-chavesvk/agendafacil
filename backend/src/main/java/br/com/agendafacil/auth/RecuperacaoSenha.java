@@ -7,12 +7,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.HexFormat;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,12 +20,12 @@ class RecuperacaoSenha {
     private final JdbcTemplate db;
     private final JwtService sessoes;
     private final PasswordEncoder senhas;
-    private final ObjectProvider<JavaMailSender> smtp;
+    private final CorreioDaConta smtp;
     private final String remetente;
     private final String urlPublica;
     private final SecureRandom random = new SecureRandom();
 
-    RecuperacaoSenha(JdbcTemplate db, JwtService sessoes, PasswordEncoder senhas, ObjectProvider<JavaMailSender> smtp,
+    RecuperacaoSenha(JdbcTemplate db, JwtService sessoes, PasswordEncoder senhas, CorreioDaConta smtp,
                      @Value("${app.lembretes.remetente}") String remetente,
                      @Value("${app.url-publica:}") String urlPublica) {
         this.db = db;
@@ -40,9 +38,7 @@ class RecuperacaoSenha {
 
     @Transactional
     public void enviar(String email) {
-        var sender = smtp.getIfAvailable();
-        if (sender == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-            new ErroApi("ENVIO_INDISPONIVEL", "A recuperação por e-mail está indisponível. Tente mais tarde."));
+        var sender = smtp.disponivel();
         var ids = db.query("SELECT id FROM usuario WHERE email=? FOR UPDATE", (rs,i) -> rs.getLong(1), email);
         if (ids.isEmpty()) return;
         byte[] bytes = new byte[32];
