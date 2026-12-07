@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { Alert, Button, Box, Stack } from '@mui/material';
+import { Link } from 'react-router-dom';
+import axios from 'axios';
+import { useRecurso } from '../profissionais/catalogo';
+
+type Dados = {
+  mes: string;
+  fuso: string;
+  abertos: number;
+  concluidos: number;
+  cancelados: number;
+  semPreco: number;
+  valorAberto: number;
+  valorConcluido: number;
+};
+const moeda = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
+
+export function Indicadores() {
+  const [mes, setMes] = useState('');
+  const consulta = useRecurso<Dados>(
+    '/profissionais/me/indicadores' + (mes ? '?mes=' + mes : ''),
+  );
+  const dados = consulta.data;
+  if (consulta.isPending) return <p role="status">Consultando indicadores…</p>;
+  if (
+    axios.isAxiosError(consulta.error) &&
+    consulta.error.response?.data?.codigo === 'SEM_PERFIL'
+  )
+    return (
+      <p>
+        <Link to="/gestao">Cadastre seu perfil</Link> para acompanhar os
+        indicadores mensais.
+      </p>
+    );
+  if (!dados)
+    return (
+      <Alert
+        severity="warning"
+        action={
+          <Button onClick={() => consulta.refetch()}>Tentar novamente</Button>
+        }
+      >
+        Indicadores indisponíveis.
+      </Alert>
+    );
+  const data = new Date(dados.mes + '-01T00:00:00Z');
+  function mudar(delta: number) {
+    const d = new Date(data);
+    d.setUTCMonth(d.getUTCMonth() + delta);
+    setMes(d.toISOString().slice(0, 7));
+  }
+  return (
+    <section className="resumo-agenda" aria-label="Indicadores mensais">
+      <div className="resumo-topo">
+        <h2>Resumo mensal</h2>
+        <Button onClick={() => setMes('')} disabled={!mes}>
+          Mês atual
+        </Button>
+      </div>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Button
+          aria-label="Mês anterior"
+          disabled={dados.mes === '1900-01'}
+          onClick={() => mudar(-1)}
+        >
+          ←
+        </Button>
+        <strong aria-live="polite">
+          {data.toLocaleDateString('pt-BR', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
+        </strong>
+        <Button
+          aria-label="Próximo mês"
+          disabled={dados.mes === '9999-12'}
+          onClick={() => mudar(1)}
+        >
+          →
+        </Button>
+      </Stack>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,155px),1fr))',
+          gap: 1,
+          my: 2,
+        }}
+      >
+        {[
+          ['Concluídos', dados.concluidos, moeda.format(dados.valorConcluido)],
+          ['Em aberto', dados.abertos, moeda.format(dados.valorAberto)],
+          ['Cancelados', dados.cancelados, 'Fora dos totais'],
+        ].map(([nome, total, valor]) => (
+          <Box
+            key={nome}
+            sx={{
+              background: '#fffdfb',
+              p: 2,
+              borderRadius: 2,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            <div>
+              {nome} ({total})
+            </div>
+            <strong>{valor}</strong>
+          </Box>
+        ))}
+      </Box>
+      {dados.semPreco > 0 && (
+        <Alert severity="info">
+          Reservas sem preço registrado ficam fora da soma. Quantidade:{' '}
+          {dados.semPreco}.
+        </Alert>
+      )}
+      <small>
+        Valores contratados, sem confirmação de pagamento. Em aberto inclui
+        reservas pendentes e confirmadas. Mês de início no fuso {dados.fuso}.
+      </small>
+    </section>
+  );
+}

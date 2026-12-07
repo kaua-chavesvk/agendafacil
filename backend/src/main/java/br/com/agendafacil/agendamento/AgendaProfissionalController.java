@@ -16,6 +16,37 @@ public class AgendaProfissionalController {
     AgendaProfissionalController(JdbcTemplate db) { this.db = db; }
     record Evento(long id, String tipo, String titulo, String cliente, Instant inicio, Instant fim, String status) {}
 
+    record Indicadores(String mes, String fuso, long abertos, long concluidos, long cancelados,
+                       long semPreco, java.math.BigDecimal valorAberto, java.math.BigDecimal valorConcluido) {}
+
+    @GetMapping("/api/profissionais/me/indicadores")
+    Indicadores indicadores(@AuthenticationPrincipal Usuario usuario, @RequestParam(required = false) String mes) {
+        var perfis = db.queryForList("SELECT fuso FROM profissional WHERE usuario_id=?", String.class, usuario.getId());
+        if (perfis.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND,
+            new ErroApi("SEM_PERFIL", "Cadastre seu perfil profissional para consultar os indicadores."));
+        var zona = ZoneId.of(perfis.get(0));
+        YearMonth periodo;
+        try {
+            periodo = mes == null ? YearMonth.now(zona) : YearMonth.parse(mes);
+            if (periodo.getYear() < 1900 || periodo.getYear() > 9999) throw new DateTimeException("ano");
+        } catch (DateTimeException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, new ErroApi("MES_INVALIDO", "Use o formato AAAA-MM."));
+        }
+        var de = Timestamp.from(periodo.atDay(1).atStartOfDay(zona).toInstant());
+        var ate = Timestamp.from(periodo.plusMonths(1).atDay(1).atStartOfDay(zona).toInstant());
+        return db.queryForObject("""
+            SELECT count(*) FILTER (WHERE a.status IN ('PENDENTE','CONFIRMADO')),
+                   count(*) FILTER (WHERE a.status='CONCLUIDO'),
+                   count(*) FILTER (WHERE a.status='CANCELADO'),
+                   count(*) FILTER (WHERE a.status<>'CANCELADO' AND a.preco_reservado IS NULL),
+                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status IN ('PENDENTE','CONFIRMADO')), 0),
+                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status='CONCLUIDO'), 0)
+              FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
+             WHERE p.usuario_id=? AND a.inicio>=? AND a.inicio<?
+            """, (rs, i) -> new Indicadores(periodo.toString(), zona.getId(), rs.getLong(1), rs.getLong(2),
+                rs.getLong(3), rs.getLong(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), usuario.getId(), de, ate);
+    }
+
     @GetMapping("/api/profissionais/me/agenda")
     List<Evento> agenda(@AuthenticationPrincipal Usuario usuario, @RequestParam Instant inicio, @RequestParam Instant fim) {
         if (!fim.isAfter(inicio) || Duration.between(inicio, fim).compareTo(Duration.ofDays(8)) > 0)

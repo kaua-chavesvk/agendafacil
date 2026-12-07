@@ -1,3 +1,4 @@
+import { Indicadores } from '../features/agendamentos/Indicadores';
 import { Resumo } from '../features/agendamentos/Resumo';
 import { AvisoSessao, Sessoes } from './Sessoes';
 import { VerificarEmail } from './VerificarEmail';
@@ -108,6 +109,7 @@ export function MinhaConta() {
   return (
     <>
       <h1>Minha conta</h1>
+      {conta.perfil === 'PROFISSIONAL' && <Indicadores />}
       <Resumo profissional={conta.perfil === 'PROFISSIONAL'} />
       <dl className="account-details">
         <div>
