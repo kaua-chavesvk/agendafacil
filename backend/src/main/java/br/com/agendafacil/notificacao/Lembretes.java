@@ -9,12 +9,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.scheduling.annotation.*;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
-@EnableScheduling
+
 @ConditionalOnProperty(name="app.lembretes.ativos", havingValue="true")
 public class Lembretes {
     private static final Logger log = LoggerFactory.getLogger(Lembretes.class);
@@ -33,16 +33,19 @@ public class Lembretes {
         this.db = db; this.smtp = smtp; this.transacao = transacao; this.remetente = remetente;
     }
 
-    @Scheduled(fixedDelayString="PT15M")
-    public void enviar() {
+
+    public int enviar() {
+        int falhas = 0;
         var ids = db.queryForList("SELECT a.id FROM agendamento a WHERE " + ELEGIVEL + " ORDER BY a.inicio", Long.class);
         for (long id : ids) {
             try {
                 transacao.executeWithoutResult(tx -> enviarSeElegivel(id));
             } catch (RuntimeException e) {
+                falhas++;
                 log.warn("Falha ao enviar lembrete da reserva {} ({})", id, e.getClass().getSimpleName());
             }
         }
+        return falhas;
     }
 
     private void enviarSeElegivel(long id) {

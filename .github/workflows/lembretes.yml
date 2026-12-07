@@ -1,0 +1,23 @@
+name: Lembretes de atendimento
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions: {}
+concurrency:
+  group: lembretes-producao
+  cancel-in-progress: false
+jobs:
+  disparar:
+    if: github.event_name == 'workflow_dispatch' || vars.LEMBRETES_ATIVOS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar reservas elegíveis
+        env:
+          CHAVE: ${{ secrets.LEMBRETES_CHAVE }}
+        run: |
+          test -n "$CHAVE"
+          curl --fail --silent --show-error --max-time 240 --request POST \
+            --header "Authorization: Bearer $CHAVE" --header "X-Agenda-Request: 1" \
+            https://agendafacil-blush.vercel.app/api/interno/lembretes
