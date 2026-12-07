@@ -1,3 +1,4 @@
+import { Inicio } from './Inicio';
 import { lazy, Suspense } from 'react';
 const Reservas = lazy(() =>
   import('../features/agendamentos/Reservas').then((m) => ({
@@ -24,6 +25,10 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      <Route
+        path="/"
+        element={token ? <Navigate to="/conta" replace /> : <Inicio />}
+      />
       <Route element={<AuthLayout />}>
         <Route path="/esqueci-senha" element={<EsqueciSenha />} />
         <Route path="/redefinir-senha" element={<RedefinirSenha />} />

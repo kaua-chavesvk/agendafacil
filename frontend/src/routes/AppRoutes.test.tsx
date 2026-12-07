@@ -31,6 +31,16 @@ afterEach(() => {
 });
 
 describe('Acesso ao AgendaFácil', () => {
+  it('apresenta a agenda e permite entrar pela página inicial', async () => {
+    renderRoute('/');
+    expect(
+      screen.getByRole('link', { name: 'Criar minha conta' }),
+    ).toHaveAttribute('href', '/cadastro');
+    await userEvent.click(screen.getByRole('link', { name: 'Entrar' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Entre na sua conta' }),
+    ).toBeVisible();
+  });
   it('redireciona uma visita sem sessão e valida o formulário', async () => {
     const user = userEvent.setup();
     renderRoute('/conta');
