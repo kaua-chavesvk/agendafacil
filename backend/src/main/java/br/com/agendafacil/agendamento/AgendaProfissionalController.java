@@ -17,7 +17,7 @@ public class AgendaProfissionalController {
     record Evento(long id, String tipo, String titulo, String cliente, Instant inicio, Instant fim, String status) {}
 
     record Indicadores(String mes, String fuso, long abertos, long concluidos, long cancelados,
-                       long semPreco, java.math.BigDecimal valorAberto, java.math.BigDecimal valorConcluido) {}
+                       long semPreco, java.math.BigDecimal valorAberto, java.math.BigDecimal valorConcluido, java.math.BigDecimal recebido) {}
 
     @GetMapping("/api/profissionais/me/indicadores")
     Indicadores indicadores(@AuthenticationPrincipal Usuario usuario, @RequestParam(required = false) String mes) {
@@ -40,11 +40,12 @@ public class AgendaProfissionalController {
                    count(*) FILTER (WHERE a.status='CANCELADO'),
                    count(*) FILTER (WHERE a.status<>'CANCELADO' AND a.preco_reservado IS NULL),
                    coalesce(sum(a.preco_reservado) FILTER (WHERE a.status IN ('PENDENTE','CONFIRMADO')), 0),
-                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status='CONCLUIDO'), 0)
+                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status='CONCLUIDO'), 0),
+                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.recebido_em IS NOT NULL), 0)
               FROM agendamento a JOIN profissional p ON p.id=a.profissional_id
              WHERE p.usuario_id=? AND a.inicio>=? AND a.inicio<?
             """, (rs, i) -> new Indicadores(periodo.toString(), zona.getId(), rs.getLong(1), rs.getLong(2),
-                rs.getLong(3), rs.getLong(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), usuario.getId(), de, ate);
+                rs.getLong(3), rs.getLong(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBigDecimal(7)), usuario.getId(), de, ate);
     }
 
     @GetMapping("/api/profissionais/me/agenda")

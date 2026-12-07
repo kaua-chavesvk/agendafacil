@@ -193,6 +193,15 @@ class CatalogoIntegrationTest {
         db.update("UPDATE agendamento SET inicio=now()-interval '2 hours', fim=now()-interval '1 hour' WHERE id=?", nova);
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
         chamar(pro, patch(concluir)).andExpect(status().isNoContent());
+        String pagamento = rota + "/" + nova + "/recebimento?recebido=true&versao=";
+        long versao = db.queryForObject("select versao from agendamento where id=?", Long.class, nova);
+        chamar(primeiro, patch(pagamento + versao)).andExpect(status().isForbidden());
+        chamar(pro, patch(pagamento + versao)).andExpect(status().isNoContent());
+        chamar(pro, patch(pagamento + versao)).andExpect(status().isConflict());
+        var periodo = db.queryForObject("select to_char(inicio at time zone 'America/Sao_Paulo','YYYY-MM') from agendamento where id=?", String.class, nova);
+        chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(99.9));
+        chamar(pro, patch(pagamento.replace("true","false") + (versao+1))).andExpect(status().isNoContent());
+        chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(0));
         var agora = java.time.Instant.now();
         var agenda = corpo(chamar(pro, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
             .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));
