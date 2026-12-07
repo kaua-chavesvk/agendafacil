@@ -20,7 +20,7 @@ public class ApresentacaoController {
 
     ApresentacaoController(JdbcTemplate db) { this.db = db; }
 
-    record Apresentacao(byte[] foto, Double media, long quantidade) {}
+    record Apresentacao(byte[] foto, java.math.BigDecimal media, long quantidade) {}
     record Foto(@NotBlank @Size(max=350000) String jpeg) {}
     record Nota(@Min(1) @Max(5) int nota) {}
 
@@ -30,7 +30,7 @@ public class ApresentacaoController {
             SELECT p.foto, (SELECT avg(nota) FROM agendamento WHERE profissional_id=p.id),
                    (SELECT count(nota) FROM agendamento WHERE profissional_id=p.id)
             FROM profissional p WHERE p.id=? AND (p.ativo OR p.usuario_id=?)
-            """, (rs,i) -> new Apresentacao(rs.getBytes(1),rs.getObject(2,Double.class),rs.getLong(3)),
+            """, (rs,i) -> new Apresentacao(rs.getBytes(1),rs.getBigDecimal(2),rs.getLong(3)),
             id, usuario.getId()).stream().findFirst().orElseThrow(this::ausente);
     }
 
