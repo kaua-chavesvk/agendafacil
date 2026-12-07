@@ -13,10 +13,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
-
 @ConditionalOnProperty(name="app.lembretes.ativos", havingValue="true")
 public class Lembretes {
     private static final Logger log = LoggerFactory.getLogger(Lembretes.class);
@@ -27,14 +25,12 @@ public class Lembretes {
         """;
     private final JdbcTemplate db;
     private final JavaMailSender smtp;
-    private final TransactionTemplate transacao;
     private final String remetente;
 
-    public Lembretes(JdbcTemplate db, JavaMailSender smtp, TransactionTemplate transacao,
+    public Lembretes(JdbcTemplate db, JavaMailSender smtp,
                      @Value("${app.lembretes.remetente}") String remetente) {
-        this.db = db; this.smtp = smtp; this.transacao = transacao; this.remetente = remetente;
+        this.db = db; this.smtp = smtp; this.remetente = remetente;
     }
-
 
     public record Resultado(int enviados, int falhas, long pendentesDeConferencia) {}
 
@@ -49,7 +45,7 @@ public class Lembretes {
                 int reservado = db.update("UPDATE agendamento a SET lembrete_tentativa=? WHERE a.id=? "
                     + "AND a.lembrete_tentativa IS NULL AND " + ELEGIVEL, tentativa, id);
                 if (reservado == 0) continue;
-                if (Boolean.TRUE.equals(transacao.execute(tx -> enviarSeElegivel(id, tentativa)))) enviados++;
+                if (enviarSeElegivel(id, tentativa)) enviados++;
             } catch (MailAuthenticationException e) {
                 db.update("UPDATE agendamento SET lembrete_tentativa=NULL WHERE id=? AND lembrete_tentativa=?", id, tentativa);
                 falhas++;
@@ -71,7 +67,7 @@ public class Lembretes {
             FROM agendamento a JOIN usuario u ON u.id=a.cliente_id
             JOIN profissional p ON p.id=a.profissional_id JOIN usuario t ON t.id=p.usuario_id
             JOIN servico s ON s.id=a.servico_id WHERE a.id=? AND a.lembrete_tentativa=? AND
-            """ + ELEGIVEL + " FOR UPDATE OF a SKIP LOCKED", (rs, i) -> {
+            """ + ELEGIVEL, (rs, i) -> {
                 var fuso = ZoneId.of(rs.getString("fuso"));
                 var data = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", Locale.forLanguageTag("pt-BR"))
                     .withZone(fuso).format(rs.getTimestamp("inicio").toInstant());
@@ -83,8 +79,9 @@ public class Lembretes {
                 return msg;
             }, id, tentativa);
         if (mensagens.isEmpty()) return false;
+        // Uma troca de horário invalida a tentativa enquanto o SMTP responde.
         smtp.send(mensagens.getFirst());
-        db.update("UPDATE agendamento SET lembrete_enviado=true, lembrete_tentativa=NULL WHERE id=?", id);
+        db.update("UPDATE agendamento SET lembrete_enviado=true, lembrete_tentativa=NULL WHERE id=? AND lembrete_tentativa=?", id, tentativa);
         return true;
     }
 }
