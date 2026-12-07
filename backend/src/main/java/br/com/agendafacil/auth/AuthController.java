@@ -53,9 +53,6 @@ public class AuthController {
         String ip = req.getHeader("x-vercel-forwarded-for");
         boolean vercel = "1".equals(System.getenv("VERCEL")) || "true".equals(System.getenv("AGENDA_PROXY_VERCEL"));
         if (vercel && ip != null && ip.matches("[0-9a-fA-F:.]{2,45}")) {
-            if (origemRegistrada.compareAndSet(false, true))
-                org.slf4j.LoggerFactory.getLogger(AuthController.class)
-                    .info("Limite de acesso usa IP da Vercel. Difere do endereço da conexão: {}", !ip.equals(req.getRemoteAddr()));
             return ip;
         }
         return req.getRemoteAddr();
