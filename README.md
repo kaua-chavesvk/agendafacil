@@ -1,5 +1,7 @@
 # AgendaFácil
 
+**Português** · [English](README.en.md)
+
 Clientes encontram profissionais, escolhem um horário livre e gerenciam suas reservas. Profissionais organizam a agenda e acompanham os valores recebidos por atendimento.
 
 [Abrir o AgendaFácil](https://agendafacil-blush.vercel.app)
