@@ -95,8 +95,17 @@ function Detalhe({
         reserva.podeReagendar && <Reagendar reserva={reserva} />}
       {ativa && reserva.dentroDoPrazo && (
         <ConfirmarAcao
+          key={reserva.versao}
           rotulo="Cancelar reserva"
-          mensagem="O horário ficará disponível para outra reserva."
+          mensagem={
+            'Cancelar ' +
+            reserva.servico +
+            ' em ' +
+            formato.format(new Date(reserva.inicio)) +
+            ' (' +
+            reserva.fuso +
+            ')? O horário ficará disponível para outra reserva.'
+          }
           ocupado={cancelar.isPending}
           executar={() =>
             cancelar.mutate({

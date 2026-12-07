@@ -193,7 +193,8 @@ public class ReservasController {
     @PatchMapping("/{id}/cancelar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id, @RequestParam Long versao) {
+    public void cancelar(@AuthenticationPrincipal Usuario usuario, @PathVariable long id, @RequestParam(required=false) Long versao) {
+        if (versao == null) throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "Atualize a página e confira o horário antes de cancelar.");
         record Estado(Instant inicio, String status, long versao) {}
         List<Estado> atual = db.query("SELECT a.inicio,a.status,a.versao " + TITULAR + " AND a.id=? FOR UPDATE OF a",
             (rs, i) -> new Estado(rs.getTimestamp(1).toInstant(), rs.getString(2), rs.getLong(3)), usuario.getId(), usuario.getId(), id);

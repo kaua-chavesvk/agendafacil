@@ -181,6 +181,14 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
       await paciente
         .locator('.account-main')
         .screenshot({ path: resolve(pasta, 'reserva-celular.png') });
+    await paciente.getByLabel('Nome do profissional').fill('inexistente');
+    await paciente
+      .getByRole('button', { name: 'Filtrar', exact: true })
+      .click();
+    await expect(
+      paciente.getByRole('button', { name: 'Cancelar reserva' }),
+    ).toHaveCount(0);
+    await paciente.getByRole('button', { name: 'Limpar filtros' }).click();
     await paciente.getByRole('button', { name: 'Cancelar reserva' }).click();
     await paciente
       .getByRole('dialog')
