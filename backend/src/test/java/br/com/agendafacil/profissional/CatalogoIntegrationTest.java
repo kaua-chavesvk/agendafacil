@@ -207,6 +207,13 @@ class CatalogoIntegrationTest {
         chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(99.9));
         chamar(pro, patch(pagamento.replace("true","false") + (versao+1))).andExpect(status().isNoContent());
         chamar(pro, get(ME + "/indicadores?mes=" + periodo)).andExpect(jsonPath("$.recebido").value(0));
+        chamar(pro, get(rota + "/avisos?reserva=" + nova))
+            .andExpect(jsonPath("$.content[0].tipo").value("Recebimento desfeito"))
+            .andExpect(jsonPath("$.content[1].tipo").value("Recebimento registrado"));
+        chamar(primeiro, get(rota + "/avisos?reserva=" + nova))
+            .andExpect(jsonPath("$.content[0].tipo").value("Atendimento concluído"));
+        chamar(pro, get(rota + "/meus?situacao=CONCLUIDO&nome=inexistente"))
+            .andExpect(jsonPath("$.totalElements").value(0));
         var agora = java.time.Instant.now();
         var agenda = corpo(chamar(pro, get(ME + "/agenda").param("inicio", agora.minusSeconds(14400).toString())
             .param("fim", agora.plusSeconds(14400).toString())).andExpect(status().isOk()));

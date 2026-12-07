@@ -65,6 +65,38 @@ function Financeiro({ d }: { d: Dados }) {
   return (
     <Box sx={{ my: 2 }}>
       <strong>Pagamentos de serviços concluídos</strong>
+      <div
+        style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 12 }}
+      >
+        <div
+          style={{
+            flex: '1 1 150px',
+            background: '#d9f1e2',
+            color: '#20503a',
+            padding: 16,
+            borderRadius: 12,
+          }}
+        >
+          Recebido
+          <br />
+          <strong style={{ fontSize: '1.35rem' }}>
+            {moeda.format(d.recebido)}
+          </strong>
+        </div>
+        <div
+          style={{
+            flex: '1 1 150px',
+            background: '#f6e2ce',
+            color: '#62371b',
+            padding: 16,
+            borderRadius: 12,
+          }}
+        >
+          A receber
+          <br />
+          <strong style={{ fontSize: '1.35rem' }}>{moeda.format(saldo)}</strong>
+        </div>
+      </div>
       <Box
         sx={{
           my: 1,
@@ -84,7 +116,10 @@ function Financeiro({ d }: { d: Dados }) {
         />
       </Box>
       <div>
-        Recebido: {moeda.format(d.recebido)} · A receber: {moeda.format(saldo)}
+        {d.valorConcluido > 0
+          ? percentual.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) +
+            '% do valor concluído já recebido'
+          : 'Sem valores concluídos neste mês.'}
       </div>
       <small>Registre o pagamento em Minhas reservas → Histórico.</small>
       <div>

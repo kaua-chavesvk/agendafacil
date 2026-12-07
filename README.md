@@ -10,6 +10,8 @@ Em **Profissionais**, o cliente escolhe o serviço e consulta os horários no fu
 
 <img src="docs/reserva-celular.png" width="390" alt="Reserva de exemplo no celular com o horário reagendado e a opção de salvar no calendário">
 
+Em **Minha conta → Avisos da agenda**, consulte as últimas alterações. Em **Minhas reservas**, filtre por nome, data no fuso da reserva e situação. Cada reserva tem seu histórico. Os registros começam na implantação do histórico, com importação dos recebimentos ainda marcados como pagos.
+
 ## Agenda e recebimentos
 
 O profissional configura os serviços e a disponibilidade, consulta os atendimentos na agenda e marca como recebido o valor de um serviço concluído. Em **Minha conta**, o resumo mensal mostra os valores recebidos e a receber, com exportação em CSV. Os valores são agrupados pelo mês do atendimento.
@@ -147,7 +149,7 @@ A rota autenticada `GET /api/profissionais/{id}/horarios-disponiveis?data=2030-0
 
 No catálogo, escolha **Reservar** ao lado do horário. Cliente e profissional acompanham seus atendimentos em **Minhas reservas**. O cancelamento libera o horário. O prazo padrão é de duas horas antes do início e pode ser ajustado com `CANCELAMENTO_ANTECEDENCIA` (exemplo: `PT4H`).
 
-A API recebe `profissionalId`, `servicoId` e `inicio` em `POST /api/agendamentos`. Consulte `GET /api/agendamentos/meus` e cancele com `PATCH /api/agendamentos/{id}/cancelar`. Dois pedidos concorrentes pelo mesmo horário resultam em uma confirmação (201) e um conflito (409).
+A API recebe `profissionalId`, `servicoId` e `inicio` em `POST /api/agendamentos`. Consulte `GET /api/agendamentos/meus` e cancele com `PATCH /api/agendamentos/{id}/cancelar?versao={versao}`. Dois pedidos concorrentes pelo mesmo horário resultam em uma confirmação (201) e um conflito (409).
 
 ### Agenda do profissional
 
@@ -177,6 +179,8 @@ npm run test:e2e
 ```
 
 O teste usa duas sessões independentes de navegador, cria contas fictícias, reserva pelo catálogo, abre o atendimento na agenda profissional e verifica que o cancelamento libera o horário. Use `AGENDA_E2E_URL` para alterar o endereço local padrão `http://127.0.0.1:8081`.
+
+O disparo de lembretes processa até 100 reservas por execução. Se o resultado do envio for incerto, a rotina sinaliza a pendência e evita repetir o envio. Confira o provedor antes de liberar outra tentativa no banco. O contador de enviados representa aceitação pelo SMTP.
 
 Em **Minha conta**, solicite o código de confirmação e cole o código recebido. Ele vale por 20 minutos. O reenvio fica disponível após 15 minutos. Os lembretes exigem e-mail confirmado, inclusive para contas existentes. Na área profissional, desative serviços com reservas para interromper novas marcações e preservar o histórico.
 

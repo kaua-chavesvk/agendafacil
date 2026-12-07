@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { TextField } from '@mui/material';
+import { Avisos } from './Avisos';
 import { baixarEvento } from './calendario';
 import { ConfirmarAcao } from '../../components/ConfirmarAcao';
 import { Alert, Button } from '@mui/material';
@@ -96,7 +99,11 @@ function Detalhe({
           executar={() =>
             cancelar.mutate({
               method: 'patch',
-              url: '/agendamentos/' + reserva.id + '/cancelar?versao=' + reserva.versao,
+              url:
+                '/agendamentos/' +
+                reserva.id +
+                '/cancelar?versao=' +
+                reserva.versao,
             })
           }
         />
@@ -132,6 +139,7 @@ function Detalhe({
           )}
         </>
       )}
+      <Avisos reserva={reserva.id} />
       {cancelar.isError && (
         <Alert severity="error">{errorMessage(cancelar.error)}</Alert>
       )}
@@ -140,10 +148,58 @@ function Detalhe({
 }
 
 export function Reservas() {
+  const [filtros, filtrar] = useState('');
   const conta = useOutletContext<Account>();
   return (
     <>
       <h1>Minhas reservas</h1>
+      <form
+        className="catalog-fields"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const params = new URLSearchParams();
+          new FormData(e.currentTarget).forEach((v, k) => {
+            if (v) params.set(k, String(v));
+          });
+          filtrar(params.toString());
+        }}
+        onReset={() => filtrar('')}
+      >
+        <TextField
+          name="nome"
+          label={
+            conta.perfil === 'CLIENTE'
+              ? 'Nome do profissional'
+              : 'Nome do cliente'
+          }
+        />
+        <TextField
+          name="data"
+          label="Data do atendimento"
+          type="date"
+          slotProps={{ inputLabel: { shrink: true } }}
+        />
+        <label>
+          Situação{' '}
+          <select
+            name="situacao"
+            style={{ padding: 12, borderRadius: 8, font: 'inherit' }}
+          >
+            <option value="">Todas</option>
+            {Object.entries(situacoes).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="catalog-actions">
+          <Button type="submit" variant="contained">
+            Filtrar
+          </Button>
+          <Button type="reset">Limpar filtros</Button>
+        </div>
+      </form>
       {[
         ['PROXIMAS', 'Próximas', 'Nenhum atendimento próximo.'],
         ['HISTORICO', 'Histórico', 'Nenhuma reserva no histórico.'],
@@ -151,7 +207,12 @@ export function Reservas() {
         <section key={grupo}>
           <h2>{titulo}</h2>
           <ListaPaginada<Reserva>
-            path={'/agendamentos/meus?grupo=' + grupo}
+            key={filtros}
+            path={
+              '/agendamentos/meus?grupo=' +
+              grupo +
+              (filtros ? '&' + filtros : '')
+            }
             vazio={vazio}
             render={(r) => (
               <Detalhe
