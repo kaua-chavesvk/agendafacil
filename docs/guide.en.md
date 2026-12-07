@@ -155,7 +155,11 @@ Compose uses [Mailpit](http://localhost:8025). For external delivery configure a
 
 Enable reminders with `LEMBRETES_ATIVOS=true`. The default is off. A continuously running local process checks every 15 minutes. On Vercel set `LEMBRETES_MODO=externo` and share the same private `LEMBRETES_CHAVE` between production and GitHub Actions. After deploying, set the repository variable `LEMBRETES_ATIVOS=true`. The workflow runs every 15 minutes and supports manual runs.
 
-The worker records an attempt and releases the row before contacting SMTP. A concurrent change can leave the outgoing message with the previous time. The final update checks the attempt ID so the new booking time retains its own reminder. Each run processes up to 100 confirmed bookings in the next 24 hours. Messages use the booking zone. PostgreSQL tracks attempts across workers. The sent count reflects SMTP acceptance. If delivery is uncertain, review the provider logs before clearing the pending attempt in the database.
+The worker records an attempt and releases the row before contacting SMTP. If the client reschedules during delivery, the outgoing message can show the previous time. The final update checks the attempt ID so the new booking time retains its own reminder.
+
+Holding the row lock until SMTP replies would make a concurrent reschedule wait for the send to finish. The application releases the lock so clients can change a booking even when the email provider is slow. The client dashboard shows the current time for the booking.
+
+Each run processes up to 100 confirmed bookings in the next 24 hours. Messages use the booking zone. PostgreSQL tracks attempts across workers. The sent count reflects SMTP acceptance. If delivery is uncertain, review the provider logs before clearing the pending attempt in the database.
 
 ### End-to-end test
 

@@ -19,7 +19,7 @@ flowchart LR
 ## Three engineering decisions
 
 1. **Enforce availability in the database.** Two requests can see the same opening. A transaction validates the slot and a [PostgreSQL exclusion constraint](backend/src/main/resources/db/migration/V4__agendamento.sql) prevents overlapping appointments for the same professional.
-2. **Use JPA for the catalog and JDBC for bookings.** Spring Data JPA simplifies profile and service management. JDBC makes lock ordering, filters, and version checks explicit in [ReservaService](backend/src/main/java/br/com/agendafacil/agendamento/ReservaService.java).
+2. **Use JPA for the catalog and JDBC for bookings.** The catalog uses Spring Data JPA repositories for profiles and services. [ReservaService](backend/src/main/java/br/com/agendafacil/agendamento/ReservaService.java) decides who can change a booking and when. The [JDBC repository](backend/src/main/java/br/com/agendafacil/agendamento/jdbc/ReservaJdbcRepository.java) runs queries and acquires locks in PostgreSQL.
 3. **Keep the agreed terms.** A booking records the price, duration, and time zone. Rescheduling verifies the new slot before releasing the old one, preserves price and duration, and uses the professional’s current time zone.
 
 ## Two-minute setup
@@ -42,6 +42,8 @@ Run the suite with Java 21, Maven, and Docker.
 ```sh
 mvn -f backend/pom.xml -Dtest=ReservaIntegrationTest verify
 ```
+
+The [available slots component tests](frontend/src/features/disponibilidade/HorariosLivres.test.tsx) check that the client sees the booking confirmation and that a slot disappears if another client takes it first. Run `npm ci` and then `npm test -- HorariosLivres` from the `frontend` directory.
 
 ## Product preview
 

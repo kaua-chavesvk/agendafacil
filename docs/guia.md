@@ -166,6 +166,8 @@ Em **Minha agenda**, alterne entre **Dia** e **Semana**. O calendário usa o fus
 
 O processo consulta reservas confirmadas nas próximas 24 horas. Grava um identificador de tentativa e libera a linha antes do envio SMTP. Se o horário mudar durante o envio, um e-mail pode chegar com o horário anterior. A confirmação exige o mesmo identificador de tentativa, para preservar o lembrete da nova data.
 
+Manter o bloqueio da linha até o SMTP responder faria um reagendamento concorrente esperar o envio terminar. A aplicação libera o bloqueio para que o cliente possa alterar a reserva mesmo quando o provedor de e-mail está lento. O painel do cliente mostra o horário vigente.
+
 O Compose usa Mailpit. Veja as mensagens em [localhost:8025](http://localhost:8025). Para entrega externa, configure um remetente autorizado em `LEMBRETES_REMETENTE` e o servidor SMTP com as variáveis `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` e as opções de TLS do provedor. Ative com `LEMBRETES_ATIVOS=true`. O envio em produção fica desativado por padrão. Em processo contínuo, o modo local verifica a agenda a cada 15 minutos. Na Vercel, use `LEMBRETES_MODO=externo` e configure `LEMBRETES_CHAVE` com o mesmo segredo na produção e no GitHub Actions. Após configurar o SMTP e publicar, defina a variável de repositório `LEMBRETES_ATIVOS=true`. O workflow Lembretes de atendimento solicita o envio a cada 15 minutos e também permite execução manual.
 
 ### Teste de ponta a ponta

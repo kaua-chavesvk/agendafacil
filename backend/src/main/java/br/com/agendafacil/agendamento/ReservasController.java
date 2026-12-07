@@ -1,6 +1,6 @@
 package br.com.agendafacil.agendamento;
 
-import br.com.agendafacil.agendamento.ReservaService.*;
+import br.com.agendafacil.agendamento.ReservaDtos.*;
 import br.com.agendafacil.shared.Pagina;
 import br.com.agendafacil.usuario.Usuario;
 import jakarta.validation.Valid;
