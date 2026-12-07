@@ -47,6 +47,8 @@ Na [tela de horários livres](frontend/src/features/disponibilidade/HorariosLivr
 
 ## O produto
 
+Os lembretes liberam o bloqueio do banco antes de chamar o SMTP. Um reagendamento durante o envio pode fazer o e-mail chegar com o horário anterior. O token da tentativa preserva o lembrete da nova data no banco. Manter o bloqueio até o SMTP responder faria o reagendamento esperar pelo provedor. O painel mostra o horário vigente. [Detalhes da operação](docs/guia.md).
+
 ![Agenda profissional com uma consulta e um intervalo](docs/agenda.png)
 
 [Reserva no celular](docs/reserva-celular.png) · [Painel financeiro](docs/resumo-mensal.png) · [API, segurança e operação](docs/guia.md)

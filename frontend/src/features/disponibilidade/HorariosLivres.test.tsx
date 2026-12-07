@@ -4,7 +4,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
-import { privateApi } from '../../api/http';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../test/http';
 import type { Account } from '../../auth/api';
 import type { Perfil } from '../profissionais/catalogo';
 import { HorariosLivres } from './HorariosLivres';
@@ -54,38 +55,44 @@ const segundo = { inicio: '2030-06-03T14:00:00Z', fim: '2030-06-03T14:30:00Z' };
 
 function pagina(horarios: (typeof primeiro)[]) {
   return {
-    status: 200,
-    data: { content: horarios, totalPages: horarios.length ? 1 : 0 },
+    content: horarios,
+    totalPages: horarios.length ? 1 : 0,
   };
 }
 
 afterEach(() => vi.restoreAllMocks());
 
 it('envia o horário escolhido pelo cliente e confirma a reserva criada', async () => {
-  const consultar = vi
-    .spyOn(privateApi, 'get')
-    .mockResolvedValueOnce(pagina([primeiro, segundo]))
-    .mockResolvedValue(pagina([primeiro]));
-  const reservar = vi.spyOn(privateApi, 'request').mockResolvedValue({
-    status: 201,
-    data: { id: 42 },
-  });
+  let criado = false;
+  let pedido: unknown;
+  server.use(
+    http.get('*/api/profissionais/7/horarios-disponiveis', ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      expect(params.get('servicoId')).toBe('2');
+      expect(params.get('data')).toBe('2030-06-03');
+      return HttpResponse.json(
+        pagina(criado ? [primeiro] : [primeiro, segundo]),
+      );
+    }),
+    http.post('*/api/agendamentos', async ({ request }) => {
+      pedido = await request.json();
+      criado = true;
+      return HttpResponse.json({ id: 42 }, { status: 201 });
+    }),
+  );
   const user = abrirAgenda();
   await user.click(screen.getByRole('button', { name: 'Ver horários livres' }));
   const lista = await screen.findAllByRole('listitem');
-  expect(consultar.mock.calls[0][0]).toBe(
-    '/profissionais/7/horarios-disponiveis?servicoId=2&data=2030-06-03&page=0&size=12',
-  );
   expect(lista[1]).toHaveTextContent('11:00');
   await user.click(within(lista[1]).getByRole('button', { name: 'Reservar' }));
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Reserva confirmada',
   );
-  expect(reservar).toHaveBeenCalledExactlyOnceWith({
-    method: 'post',
-    url: '/agendamentos',
-    data: { profissionalId: 7, servicoId: 2, inicio: segundo.inicio },
+  expect(pedido).toEqual({
+    profissionalId: 7,
+    servicoId: 2,
+    inicio: segundo.inicio,
   });
   await waitFor(() =>
     expect(screen.getByRole('listitem')).toHaveTextContent('09:00'),
@@ -93,14 +100,20 @@ it('envia o horário escolhido pelo cliente e confirma a reserva criada', async 
 });
 
 it('informa o conflito e retira o horário ocupado da lista de reserva', async () => {
-  vi.spyOn(privateApi, 'get')
-    .mockResolvedValueOnce(pagina([primeiro]))
-    .mockResolvedValue(pagina([]));
+  let ocupado = false;
   const mensagem = 'Este horário já está ocupado.';
-  vi.spyOn(privateApi, 'request').mockRejectedValue({
-    isAxiosError: true,
-    response: { status: 409, data: { mensagem } },
-  });
+  server.use(
+    http.get('*/api/profissionais/7/horarios-disponiveis', () =>
+      HttpResponse.json(pagina(ocupado ? [] : [primeiro])),
+    ),
+    http.post('*/api/agendamentos', () => {
+      ocupado = true;
+      return HttpResponse.json(
+        { codigo: 'HORARIO_INDISPONIVEL', mensagem },
+        { status: 409 },
+      );
+    }),
+  );
   const user = abrirAgenda();
   await user.click(screen.getByRole('button', { name: 'Ver horários livres' }));
   await user.click(await screen.findByRole('button', { name: 'Reservar' }));
