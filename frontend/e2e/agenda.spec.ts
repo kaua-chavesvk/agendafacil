@@ -140,6 +140,11 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
     await paciente.getByRole('button', { name: 'Confirmar troca' }).click();
     await expect(paciente.getByText('Horário alterado.')).toBeVisible();
     await expect(paciente.getByText(/09:45 até .*10:30/)).toBeVisible();
+    const download = paciente.waitForEvent('download');
+    await paciente
+      .getByRole('button', { name: 'Salvar no calendário' })
+      .click();
+    expect((await download).suggestedFilename()).toMatch(/^reserva-\d+\.ics$/);
     await paciente.getByRole('button', { name: 'Cancelar reserva' }).click();
     await paciente
       .getByRole('dialog')

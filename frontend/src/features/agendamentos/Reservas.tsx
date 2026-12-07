@@ -1,5 +1,6 @@
+import { baixarEvento } from './calendario';
 import { ConfirmarAcao } from '../../components/ConfirmarAcao';
-import { Alert } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { useOutletContext } from 'react-router-dom';
 import type { Account } from '../../auth/api';
 import { errorMessage } from '../../api/http';
@@ -57,6 +58,24 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
         {formato.format(new Date(reserva.inicio))} até{' '}
         {formato.format(new Date(reserva.fim))} ({reserva.fuso})
       </p>
+      {reserva.status === 'CONFIRMADO' &&
+        new Date(reserva.fim).getTime() > Date.now() && (
+          <div>
+            <Button
+              onClick={() =>
+                baixarEvento(
+                  reserva,
+                  cliente ? reserva.profissional : reserva.cliente,
+                )
+              }
+            >
+              Salvar no calendário
+            </Button>
+            <small>
+              Arquivo .ics. Se o horário mudar, importe a reserva novamente.
+            </small>
+          </div>
+        )}
       {ativa && <p>Cancelamento até {formato.format(limite)}.</p>}
       {cliente &&
         reserva.status === 'CONFIRMADO' &&
