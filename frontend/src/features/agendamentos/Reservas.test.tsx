@@ -89,7 +89,6 @@ it('só cancela após confirmação e move a reserva para o histórico', async (
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', {
       name: 'Confirmar',
-      exact: true,
     }),
   );
   expect(await screen.findByText('Ana · Cancelada')).toBeVisible();
@@ -115,7 +114,6 @@ it('mostra o conflito de cancelamento e preserva a reserva confirmada', async ()
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', {
       name: 'Confirmar',
-      exact: true,
     }),
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(mensagem);
@@ -130,9 +128,7 @@ it('oculta cancelamento e reagendamento quando o prazo terminou', async () => {
     '03/06/2030, 07:00',
   );
   expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Reagendar', exact: true }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reagendar' })).toBeNull();
 });
 
 it('reagenda com a versão atual e mostra o novo horário no fuso do profissional', async () => {
@@ -145,9 +141,7 @@ it('reagenda com a versão atual e mostra o novo horário no fuso do profissiona
     }),
   );
   const user = abrirReservas();
-  await user.click(
-    await screen.findByRole('button', { name: 'Reagendar', exact: true }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Reagendar' }));
   expect(
     screen.getByRole('button', { name: 'Confirmar troca' }),
   ).toBeDisabled();
@@ -176,9 +170,7 @@ it('limpa a seleção e atualiza as vagas após conflito de reagendamento', asyn
     }),
   );
   const user = abrirReservas();
-  await user.click(
-    await screen.findByRole('button', { name: 'Reagendar', exact: true }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Reagendar' }));
   await user.click(await screen.findByRole('button', { name: /11:00/ }));
   await user.click(screen.getByRole('button', { name: 'Confirmar troca' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
