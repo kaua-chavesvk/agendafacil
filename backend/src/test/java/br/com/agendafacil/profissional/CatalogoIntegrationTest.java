@@ -141,6 +141,12 @@ class CatalogoIntegrationTest {
             .andExpect(jsonPath("$.content[0].preco").value(99.9));
         chamar(primeiro, get(BASE + "?busca=fisio")).andExpect(jsonPath("$.totalElements").isNumber());
         chamar(primeiro, get(BASE + "?busca=especialidadeinexistente")).andExpect(jsonPath("$.totalElements").value(0));
+        var indicadores = ME + "/indicadores?mes=" + java.time.YearMonth.from(destino.atZone(java.time.ZoneId.of("America/Sao_Paulo")));
+        chamar(primeiro, get(indicadores)).andExpect(status().isForbidden());
+        chamar(pro, get(ME + "/indicadores?mes=2026-13")).andExpect(status().isBadRequest());
+        chamar(pro, get(indicadores)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.abertos").value(1)).andExpect(jsonPath("$.valorAberto").value(99.9))
+            .andExpect(jsonPath("$.valorConcluido").value(0)).andExpect(jsonPath("$.semPreco").value(0));
         var outraData = data.plusWeeks(1).atTime(9,0).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
         byte[] outroPedido = json.writeValueAsBytes(Map.of("profissionalId", id, "servicoId", servico, "inicio", outraData));
         byte[] outroBloqueio = json.writeValueAsBytes(Map.of("inicio", outraData, "fim", outraData.plusSeconds(2700), "motivo", "Pausa"));
