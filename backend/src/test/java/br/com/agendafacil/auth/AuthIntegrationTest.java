@@ -38,7 +38,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import jakarta.servlet.http.Cookie;
 
-@SpringBootTest
+@SpringBootTest(properties = {"LEMBRETES_CHAVE=teste-interno", "app.lembretes.ativos=false"})
 @AutoConfigureMockMvc
 @Testcontainers
 class AuthIntegrationTest {
@@ -109,6 +109,14 @@ class AuthIntegrationTest {
         for (int i = 0; i < 10; i++)
             entrar("limite@example.test", "incorreta").andExpect(status().isUnauthorized());
         entrar("limite@example.test", "incorreta").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void disparoInternoExigeChaveEDistingueEnvioDesativado() throws Exception {
+        mvc.perform(post("/api/interno/lembretes").header("X-Agenda-Request", "1"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/interno/lembretes").header("X-Agenda-Request", "1")
+            .header("Authorization", "Bearer teste-interno")).andExpect(status().isServiceUnavailable());
     }
 
     @Autowired MockMvc mvc;
