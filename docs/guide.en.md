@@ -64,7 +64,7 @@ curl.exe --fail http://127.0.0.1:8025/api/v1/messages
 
 On Linux or macOS use `curl`. Expect SQL to return 1 and Mailpit to return JSON. Adjust the commands for custom settings. Run `docker compose down` to stop services and retain PostgreSQL data.
 
-CI builds both images, tests the API through Nginx, and verifies Spring email delivery to Mailpit. After three successful jobs, GitHub Actions deploys the main commit using the `VERCEL_TOKEN` environment, a project-scoped `VERCEL_TOKEN` secret, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables.
+CI builds both images, tests the API through Nginx, and verifies Spring email delivery to Mailpit. After three successful jobs, GitHub Actions deploys the main commit using the `production` environment, a project-scoped `VERCEL_TOKEN` secret, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables.
 
 ## Run the services separately
 

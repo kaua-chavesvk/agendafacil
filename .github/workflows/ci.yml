@@ -103,7 +103,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [infraestrutura, backend, frontend]
     runs-on: ubuntu-latest
-    environment: VERCEL_TOKEN
+    environment: production
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -115,7 +115,7 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
-          : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente VERCEL_TOKEN}"
+          : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente production}"
           : "${VERCEL_ORG_ID:?Configure VERCEL_ORG_ID}"
           : "${VERCEL_PROJECT_ID:?Configure VERCEL_PROJECT_ID}"
           npx --yes vercel@68.2.0 deploy --prod --yes --token "$VERCEL_TOKEN"

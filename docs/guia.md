@@ -66,7 +66,7 @@ curl.exe --fail http://127.0.0.1:8025/api/v1/messages
 
 No Linux ou macOS, use `curl` no lugar de `curl.exe`. A consulta deve retornar `1` e a API do Mailpit deve retornar JSON. Se você alterou o usuário, o banco ou a porta, use os valores do seu `.env`.
 
-A CI constrói as duas imagens, testa o acesso à API pelo Nginx e verifica o envio de e-mail pelo Spring ao Mailpit. O ambiente `VERCEL_TOKEN` do GitHub Actions usa um segredo `VERCEL_TOKEN` com acesso ao projeto e as variáveis `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` para publicar o commit da branch main após a aprovação dos três jobs.
+A CI constrói as duas imagens, testa o acesso à API pelo Nginx e verifica o envio de e-mail pelo Spring ao Mailpit. O ambiente `production` do GitHub Actions usa um segredo `VERCEL_TOKEN` com acesso ao projeto e as variáveis `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` para publicar o commit da branch main após a aprovação dos três jobs.
 
 Use `docker compose down` para parar o ambiente e conservar os dados do PostgreSQL.
 
