@@ -23,8 +23,8 @@ public class CatalogoController {
     }
 
     @GetMapping
-    Page<PerfilPublicado> listar(Pageable pagina) {
-        return catalogo.listar(pagina);
+    Page<PerfilPublicado> listar(Pageable pagina, @RequestParam(defaultValue = "") String busca) {
+        return catalogo.listar(pagina, busca);
     }
 
     @GetMapping("/{id}")

@@ -24,7 +24,8 @@ public class CatalogoService {
         this.entidades = entidades;
     }
 
-    public Page<PerfilPublicado> listar(Pageable pagina) {
+    public Page<PerfilPublicado> listar(Pageable pagina, String busca) {
+        if (!busca.isBlank()) return perfis.pesquisar(busca.strip(), ordenarPorId(pagina)).map(PerfilPublicado::de);
         return perfis.findByAtivoTrue(ordenarPorId(pagina)).map(PerfilPublicado::de);
     }
 

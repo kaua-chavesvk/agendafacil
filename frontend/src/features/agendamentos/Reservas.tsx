@@ -4,9 +4,16 @@ import { useOutletContext } from 'react-router-dom';
 import type { Account } from '../../auth/api';
 import { errorMessage } from '../../api/http';
 import { ListaPaginada } from '../profissionais/ListaPaginada';
-import { useAlteracao } from '../profissionais/catalogo';
+import { Reagendar } from './Reagendar';
+import { reais, useAlteracao } from '../profissionais/catalogo';
 
-type Reserva = {
+export type Reserva = {
+  profissionalId: number;
+  servicoId: number;
+  fusoAgenda: string;
+  preco: number | null;
+  versao: number;
+  podeReagendar: boolean;
   id: number;
   servico: string;
   profissional: string;
@@ -38,7 +45,8 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
   const limite = new Date(reserva.cancelarAte);
   return (
     <>
-      <strong>{reserva.servico}</strong>
+      <strong>{reserva.servico}</strong>{' '}
+      {reserva.preco != null && reais.format(reserva.preco)}
       <p>
         {cliente ? reserva.profissional : reserva.cliente} ·{' '}
         {situacoes[reserva.status]}
@@ -48,6 +56,10 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
         {formato.format(new Date(reserva.fim))} ({reserva.fuso})
       </p>
       {ativa && <p>Cancelamento até {formato.format(limite)}.</p>}
+      {cliente &&
+        reserva.status === 'CONFIRMADO' &&
+        reserva.dentroDoPrazo &&
+        reserva.podeReagendar && <Reagendar reserva={reserva} />}
       {ativa && reserva.dentroDoPrazo && (
         <ConfirmarAcao
           rotulo="Cancelar reserva"

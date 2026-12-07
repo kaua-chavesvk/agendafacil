@@ -169,3 +169,9 @@ npm run test:e2e
 O teste usa duas sessões independentes de navegador, cria contas fictícias, reserva pelo catálogo, abre o atendimento na agenda profissional e verifica que o cancelamento libera o horário. Use `AGENDA_E2E_URL` para alterar o endereço local padrão `http://127.0.0.1:8081`.
 
 Em **Minha conta**, solicite o código de confirmação e cole o código recebido. Ele vale por 20 minutos. O reenvio fica disponível após 15 minutos. Os lembretes exigem e-mail confirmado, inclusive para contas existentes. Na área profissional, desative serviços com reservas para interromper novas marcações e preservar o histórico.
+
+### Reagendamento e condições da reserva
+
+Clientes podem escolher **Reagendar** em **Minhas reservas** até o prazo de cancelamento. A troca mantém o serviço e o preço original, requer a mesma duração e valida a nova vaga antes de liberar a antiga. O pedido `PATCH /api/agendamentos/{id}/reagendar` recebe `inicio` em UTC e a `versao` atual da reserva. Uma vaga indisponível ou uma alteração concorrente retorna 409. A troca usa o fuso atual do profissional e reinicia o controle de lembretes.
+
+A partir da migração V8, novas reservas registram o preço e o fuso no momento da marcação. Para reservas antigas, o sistema conserva o fuso cadastrado na migração e deixa o preço desconhecido. A busca por nome ou especialidade usa `GET /api/profissionais?busca=...`.

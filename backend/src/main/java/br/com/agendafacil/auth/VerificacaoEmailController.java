@@ -5,12 +5,10 @@ import br.com.agendafacil.usuario.Usuario;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.HexFormat;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.*;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -19,11 +17,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth/verificacao-email")
 public class VerificacaoEmailController {
     private final JdbcTemplate db;
-    private final ObjectProvider<JavaMailSender> smtp;
+    private final CorreioDaConta smtp;
     private final String remetente;
     private final LimiteAuth limite;
     private final SecureRandom random = new SecureRandom();
-    public VerificacaoEmailController(JdbcTemplate db, ObjectProvider<JavaMailSender> smtp, LimiteAuth limite,
+    public VerificacaoEmailController(JdbcTemplate db, CorreioDaConta smtp, LimiteAuth limite,
             @Value("${app.lembretes.remetente}") String remetente) {
         this.limite = limite;
         this.db=db; this.smtp=smtp; this.remetente=remetente;
@@ -44,14 +42,13 @@ public class VerificacaoEmailController {
             WHERE verificacao_email.criado_em <= now()-interval '15 minutes'
             """,usuario.getId(),hash(codigo));
         if(salvo==0) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,new ErroApi("AGUARDE_REENVIO","Aguarde 15 minutos antes de solicitar outro código."));
-        var sender=smtp.getIfAvailable();
+        var sender=smtp.disponivel();
         var msg=new SimpleMailMessage();
         msg.setFrom(remetente);
         msg.setTo(usuario.getEmail());
         msg.setSubject("Confirme seu e-mail no AgendaFácil");
         msg.setText("Cole este código em Minha conta nos próximos 20 minutos para receber lembretes: "+codigo);
         try {
-            if(sender==null) throw new MailSendException("SMTP indisponível");
             sender.send(msg);
         } catch(MailException e) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,new ErroApi("ENVIO_INDISPONIVEL","O envio do código está indisponível. Tente mais tarde."));
