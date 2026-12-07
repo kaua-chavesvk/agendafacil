@@ -23,7 +23,7 @@ public class ReservasController {
     record Reserva(long id, String servico, String profissional, String cliente, String fuso,
                    Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo,
                    long profissionalId, long servicoId, java.math.BigDecimal preco, long versao,
-                   String fusoAgenda, boolean podeReagendar) {}
+                   String fusoAgenda, boolean podeReagendar, boolean recebido) {}
 
     private final ConsultaHorarios horarios;
     private final JdbcTemplate db;
@@ -89,12 +89,12 @@ public class ReservasController {
         long total = db.queryForObject("SELECT count(*) " + TITULAR + filtro, Long.class, id, id);
         var reservas = db.query("SELECT a.id, a.nome_servico, titular.nome, cliente.nome, a.fuso_reservado, a.inicio, a.fim, a.status, "
             + "a.profissional_id, a.servico_id, a.preco_reservado, a.versao, p.fuso, "
-            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute') "
+            + "(p.ativo AND s.ativo AND a.fim-a.inicio=s.duracao_minutos * interval '1 minute'), a.recebido_em IS NOT NULL "
             + TITULAR + filtro + " ORDER BY " + ordem + " LIMIT ? OFFSET ?", (rs, i) -> {
                 var inicio = rs.getTimestamp(6).toInstant();
                 return new Reserva(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
                     inicio, rs.getTimestamp(7).toInstant(), rs.getString(8), inicio.minus(prazo), !Instant.now().isAfter(inicio.minus(prazo)),
-                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14));
+                    rs.getLong(9), rs.getLong(10), rs.getBigDecimal(11), rs.getLong(12), rs.getString(13), rs.getBoolean(14), rs.getBoolean(15));
             }, id, id, pagina.getPageSize(), pagina.getOffset());
         return new PageImpl<>(reservas, pagina, total);
     }
@@ -156,6 +156,21 @@ public class ReservasController {
         if (reserva.status().equals("CONCLUIDO") || Instant.now().isAfter(reserva.inicio().minus(prazo)))
             throw erro(HttpStatus.CONFLICT, "CANCELAMENTO_INDISPONIVEL", "O prazo de cancelamento terminou.");
         db.update("UPDATE agendamento SET status='CANCELADO', versao=versao+1 WHERE id=?", id);
+    }
+
+    @PatchMapping("/{id}/recebimento")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void receber(@AuthenticationPrincipal Usuario usuario, @PathVariable long id,
+                        @RequestParam boolean recebido, @RequestParam long versao) {
+        if (usuario.getPerfil() != Perfil.PROFISSIONAL)
+            throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Apenas profissionais podem registrar recebimentos.");
+        int alteradas = db.update("""
+            UPDATE agendamento a SET recebido_em=CASE WHEN ? THEN now() ELSE NULL END, versao=versao+1
+            FROM profissional p WHERE a.profissional_id=p.id AND p.usuario_id=? AND a.id=? AND a.versao=?
+            AND a.status='CONCLUIDO' AND a.preco_reservado IS NOT NULL AND (a.recebido_em IS NULL)=?
+            """, recebido, usuario.getId(), id, versao, recebido);
+        if (alteradas == 0) throw erro(HttpStatus.CONFLICT, "RECEBIMENTO_INVALIDO",
+            "Confira se o atendimento foi concluído e atualize a lista antes de tentar novamente.");
     }
 
     @PatchMapping("/{id}/concluir")

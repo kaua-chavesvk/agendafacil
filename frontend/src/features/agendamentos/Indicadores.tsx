@@ -12,6 +12,7 @@ type Dados = {
   cancelados: number;
   semPreco: number;
   valorAberto: number;
+  recebido: number;
   valorConcluido: number;
 };
 const moeda = new Intl.NumberFormat('pt-BR', {
@@ -19,6 +20,79 @@ const moeda = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 });
 
+function Financeiro({ d }: { d: Dados }) {
+  const saldo =
+    (Math.round(d.valorConcluido * 100) - Math.round(d.recebido * 100)) / 100;
+  const percentual = d.valorConcluido
+    ? (100 * d.recebido) / d.valorConcluido
+    : 0;
+  function baixar() {
+    const decimal = (n: number) => n.toFixed(2).replace('.', ',');
+    const linhas = [
+      [
+        'Mês do atendimento',
+        'Fuso',
+        'Concluídos',
+        'Recebido (R$)',
+        'A receber (R$)',
+        'Em aberto',
+        'Valor em aberto (R$)',
+        'Cancelados',
+        'Sem preço',
+      ],
+      [
+        d.mes,
+        d.fuso,
+        d.concluidos,
+        decimal(d.recebido),
+        decimal(saldo),
+        d.abertos,
+        decimal(d.valorAberto),
+        d.cancelados,
+        d.semPreco,
+      ],
+    ];
+    const arquivo = new Blob(
+      ['\ufeff' + linhas.map((l) => l.join(';')).join('\r\n')],
+      { type: 'text/csv;charset=utf-8' },
+    );
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(arquivo);
+    link.download = 'agenda-' + d.mes + '.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }
+  return (
+    <Box sx={{ my: 2 }}>
+      <strong>Pagamentos de serviços concluídos</strong>
+      <Box
+        sx={{
+          my: 1,
+          height: 14,
+          borderRadius: 3,
+          overflow: 'hidden',
+          background: '#e9cdb6',
+        }}
+        aria-hidden="true"
+      >
+        <Box
+          sx={{
+            height: '100%',
+            width: percentual + '%',
+            background: '#216951',
+          }}
+        />
+      </Box>
+      <div>
+        Recebido: {moeda.format(d.recebido)} · A receber: {moeda.format(saldo)}
+      </div>
+      <small>Registre o pagamento em Minhas reservas → Histórico.</small>
+      <div>
+        <Button onClick={baixar}>Baixar resumo mensal (CSV)</Button>
+      </div>
+    </Box>
+  );
+}
 export function Indicadores() {
   const [mes, setMes] = useState('');
   const consulta = useRecurso<Dados>(
@@ -113,6 +187,7 @@ export function Indicadores() {
           </Box>
         ))}
       </Box>
+      <Financeiro d={dados} />
       {dados.semPreco > 0 && (
         <Alert severity="info">
           Reservas sem preço registrado ficam fora da soma. Quantidade:{' '}
@@ -120,8 +195,8 @@ export function Indicadores() {
         </Alert>
       )}
       <small>
-        Valores contratados, sem confirmação de pagamento. Em aberto inclui
-        reservas pendentes e confirmadas. Mês de início no fuso {dados.fuso}.
+        Recebimentos registrados manualmente. Em aberto inclui reservas
+        pendentes e confirmadas. Mês de início no fuso {dados.fuso}.
       </small>
     </section>
   );

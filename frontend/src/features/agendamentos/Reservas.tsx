@@ -12,6 +12,7 @@ export type Reserva = {
   servicoId: number;
   fusoAgenda: string;
   preco: number | null;
+  recebido: boolean;
   versao: number;
   podeReagendar: boolean;
   id: number;
@@ -35,6 +36,7 @@ const situacoes = {
 
 function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
   const cancelar = useAlteracao();
+  const pagamento = useAlteracao();
   const formato = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -72,6 +74,37 @@ function Detalhe({ reserva, cliente }: { reserva: Reserva; cliente: boolean }) {
             })
           }
         />
+      )}
+      {!cliente && reserva.status === 'CONCLUIDO' && reserva.preco != null && (
+        <>
+          <p>{reserva.recebido ? 'Recebido' : 'A receber'}</p>
+          <ConfirmarAcao
+            rotulo={
+              reserva.recebido ? 'Desfazer recebimento' : 'Marcar como recebido'
+            }
+            mensagem={
+              'Atualizar o registro de ' +
+              reais.format(reserva.preco) +
+              '? Esta ação não transfere nem devolve dinheiro.'
+            }
+            ocupado={pagamento.isPending}
+            executar={() =>
+              pagamento.mutate({
+                method: 'patch',
+                url:
+                  '/agendamentos/' +
+                  reserva.id +
+                  '/recebimento?recebido=' +
+                  !reserva.recebido +
+                  '&versao=' +
+                  reserva.versao,
+              })
+            }
+          />
+          {pagamento.isError && (
+            <Alert severity="error">{errorMessage(pagamento.error)}</Alert>
+          )}
+        </>
       )}
       {cancelar.isError && (
         <Alert severity="error">{errorMessage(cancelar.error)}</Alert>
