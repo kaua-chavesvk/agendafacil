@@ -52,7 +52,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:e2e
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agenda-profissional
           path: |
@@ -81,7 +81,7 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - run: mvn --batch-mode --no-transfer-progress verify
         working-directory: backend
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cobertura-backend
           path: backend/target/site/jacoco
@@ -105,7 +105,7 @@ jobs:
       - run: npm run format:check
       - run: npm run test:coverage
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cobertura-frontend
           path: frontend/coverage
