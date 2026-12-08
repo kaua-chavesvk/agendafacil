@@ -1,4 +1,8 @@
 spring:
+  data:
+    jpa:
+      repositories:
+        bootstrap-mode: lazy
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://${AGENDA_PGHOST}/${AGENDA_PGDATABASE}?sslmode=require}
     username: ${DATABASE_USER:${AGENDA_PGUSER}}

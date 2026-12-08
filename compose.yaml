@@ -2,7 +2,10 @@ name: agendafacil
 
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        PERFIL_MAVEN: -Pdocumentacao
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-agendafacil}
