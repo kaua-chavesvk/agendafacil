@@ -56,3 +56,7 @@ Reminders release the database lock before contacting SMTP. If a booking is resc
 [Mobile booking](docs/reserva-celular.png) · [Payments dashboard](docs/resumo-mensal.png) · [API, security, and operations](docs/guide.en.md)
 
 Domain names use Portuguese to match the language of Brazilian users. Infrastructure, libraries, and pagination fields follow English conventions from the underlying tools.
+
+## License
+
+[MIT](LICENSE) © 2026 kaua-chavesvk.

@@ -56,3 +56,7 @@ Os lembretes liberam o bloqueio do banco antes de chamar o SMTP. Um reagendament
 [Reserva no celular](docs/reserva-celular.png) · [Painel financeiro](docs/resumo-mensal.png) · [API, segurança e operação](docs/guia.md)
 
 O domínio usa português para manter as regras próximas do vocabulário dos usuários brasileiros. Infraestrutura, bibliotecas e campos de paginação seguem as convenções em inglês do ecossistema.
+
+## Licença
+
+[MIT](LICENSE) © 2026 kaua-chavesvk.
