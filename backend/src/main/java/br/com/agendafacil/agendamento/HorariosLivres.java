@@ -1,7 +1,12 @@
 package br.com.agendafacil.agendamento;
 
-import java.time.*;
-import java.util.*;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 final class HorariosLivres {
     record Intervalo(Instant inicio, Instant fim) {}
@@ -17,7 +22,8 @@ final class HorariosLivres {
         Instant inicio = data.atStartOfDay(fuso).toInstant();
         Instant fim = data.plusDays(1).atStartOfDay(fuso).toInstant();
         List<Intervalo> horarios = new ArrayList<>();
-        // Percorrer minutos reais preserva as duas ocorrências de uma hora em transições de fuso.
+        // O custo por faixa é limitado aos minutos reais de um único dia mais os intervalos ocupados.
+        // Percorrer instantes em ordem preserva as duas ocorrências de uma hora em transições de fuso.
         for (var faixa : semana) {
             int livres = 0;
             int pausa = 0;

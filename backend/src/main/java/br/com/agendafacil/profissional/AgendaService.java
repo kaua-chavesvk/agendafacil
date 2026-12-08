@@ -1,15 +1,24 @@
 package br.com.agendafacil.profissional;
 
-import static br.com.agendafacil.profissional.CatalogoDtos.*;
-
-import br.com.agendafacil.disponibilidade.*;
-import static br.com.agendafacil.profissional.CatalogoService.*;
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosBloqueio;
+import static br.com.agendafacil.profissional.CatalogoDtos.Faixa;
+import static br.com.agendafacil.profissional.CatalogoDtos.Pausa;
+import static br.com.agendafacil.profissional.CatalogoDtos.Semana;
+import static br.com.agendafacil.profissional.CatalogoService.ausente;
+import static br.com.agendafacil.profissional.CatalogoService.invalido;
+import br.com.agendafacil.disponibilidade.Bloqueio;
+import br.com.agendafacil.disponibilidade.BloqueioRepository;
+import br.com.agendafacil.disponibilidade.Disponibilidade;
+import br.com.agendafacil.disponibilidade.DisponibilidadeRepository;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.LocalTime;
 
 @Service
 @Transactional(readOnly = true)
@@ -72,7 +81,7 @@ public class AgendaService {
         Bloqueio bloqueio = id == null ? new Bloqueio(profissionalId)
             : bloqueios.findByIdAndProfissionalId(id, profissionalId).orElseThrow(() -> ausente("Bloqueio"));
         var conflitos = db.query("""
-            SELECT id FROM agendamento WHERE profissional_id=? AND status IN ('PENDENTE','CONFIRMADO')
+            SELECT id FROM agendamento WHERE profissional_id=? AND status='CONFIRMADO'
             AND inicio < ? AND fim > ? ORDER BY inicio, id LIMIT 1
             """, (rs,i) -> rs.getLong(1), profissionalId, java.sql.Timestamp.from(dados.fim()), java.sql.Timestamp.from(dados.inicio()));
         if (!conflitos.isEmpty()) throw new br.com.agendafacil.shared.exception.ApiException(

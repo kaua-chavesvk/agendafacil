@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -61,7 +62,7 @@ public class AuthService {
         }
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public AuthDtos.Sessao entrar(AuthDtos.Login login) {
         if (limiteDaSenhaExcedido(login.senha())) {
             throw credenciaisInvalidas();

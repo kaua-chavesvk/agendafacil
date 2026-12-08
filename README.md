@@ -35,6 +35,8 @@ Abra [a aplicação local](http://127.0.0.1:8081) e [a caixa de e-mails de teste
 
 ## Como provar que a vaga é única
 
+O [relatório da CI](https://github.com/kaua-chavesvk/agendafacil/actions/workflows/ci.yml) publica a cobertura de Java e TypeScript como artefatos. Com o Compose em execução, consulte [Swagger UI](http://127.0.0.1:8081/api/docs) e [health check](http://127.0.0.1:8081/api/health).
+
 O [teste de concorrência](backend/src/test/java/br/com/agendafacil/profissional/ReservaIntegrationTest.java) sincroniza duas threads com uma barreira. Dois clientes pedem o mesmo horário. O teste exige **um HTTP 201, um HTTP 409 e uma única reserva no PostgreSQL**. A mesma classe cobre cancelamento, reagendamento, conclusão e recebimento.
 
 Com Java 21, Maven e Docker disponíveis, execute o teste isolado.
@@ -54,3 +56,7 @@ Os lembretes liberam o bloqueio do banco antes de chamar o SMTP. Um reagendament
 [Reserva no celular](docs/reserva-celular.png) · [Painel financeiro](docs/resumo-mensal.png) · [API, segurança e operação](docs/guia.md)
 
 O domínio usa português para manter as regras próximas do vocabulário dos usuários brasileiros. Infraestrutura, bibliotecas e campos de paginação seguem as convenções em inglês do ecossistema.
+
+## Licença
+
+[MIT](LICENSE) © 2026 kaua-chavesvk.

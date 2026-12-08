@@ -5,3 +5,8 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/agendafacil}
     username: ${DATABASE_USER:agendafacil}
     password: ${DATABASE_PASSWORD:agendafacil_dev}
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

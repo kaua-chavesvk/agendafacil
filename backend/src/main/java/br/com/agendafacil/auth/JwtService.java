@@ -10,11 +10,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 import org.springframework.jdbc.core.JdbcTemplate;
-import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class JwtService {
@@ -50,7 +52,7 @@ public class JwtService {
 
     record SessaoAtiva(Instant criadaEm, Instant expiraEm, boolean atual) {}
 
-    java.util.List<SessaoAtiva> listar(Long usuarioId, String token) {
+    List<SessaoAtiva> listar(Long usuarioId, String token) {
         var atual = UUID.fromString(parser.parseSignedClaims(token).getPayload().getId());
         return db.query("""
             SELECT criada_em, expira, chave=? AS atual FROM sessao
@@ -65,7 +67,7 @@ public class JwtService {
         db.update("DELETE FROM sessao WHERE usuario_id=?", usuarioId);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public AuthDtos.Sessao renovar(String token) {
         var claims = parser.parseSignedClaims(token).getPayload();
         var id = UUID.fromString(claims.getId());

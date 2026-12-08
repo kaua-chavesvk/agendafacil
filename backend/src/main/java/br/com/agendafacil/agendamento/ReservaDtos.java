@@ -17,7 +17,7 @@ public final class ReservaDtos {
     public record Mudanca(@NotNull Instant inicio, @NotNull @PositiveOrZero Long versao) {}
 
     public record Reserva(long id, String servico, String profissional, String cliente, String fuso,
-                          Instant inicio, Instant fim, String status, Instant cancelarAte, boolean dentroDoPrazo,
+                          Instant inicio, Instant fim, StatusReserva status, Instant cancelarAte, boolean dentroDoPrazo,
                           long profissionalId, long servicoId, BigDecimal preco, long versao,
                           String fusoAgenda, boolean podeReagendar, boolean recebido, Integer nota) {}
 

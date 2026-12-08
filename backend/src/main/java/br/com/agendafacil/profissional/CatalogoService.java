@@ -1,17 +1,21 @@
 package br.com.agendafacil.profissional;
 
-import static br.com.agendafacil.profissional.CatalogoDtos.*;
-
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosPerfil;
+import static br.com.agendafacil.profissional.CatalogoDtos.PerfilPublicado;
+import br.com.agendafacil.shared.exception.ApiException;
+import br.com.agendafacil.shared.exception.ErroApi;
 import br.com.agendafacil.usuario.Usuario;
-import br.com.agendafacil.shared.exception.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.ZoneId;
 import java.util.Optional;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.ZoneId;
 
 @Service
 @Transactional(readOnly = true)
@@ -56,7 +60,7 @@ public class CatalogoService {
         var perfil = perfilParaEdicao(usuarioId);
         var total = (Number) entidades.createNativeQuery("""
             SELECT count(*) FROM agendamento WHERE profissional_id=:id
-              AND status IN ('PENDENTE','CONFIRMADO') AND fim > now()
+              AND status='CONFIRMADO' AND fim > now()
             """).setParameter("id", perfil.getId()).getSingleResult();
         if (total.longValue() > 0) throw new ApiException(HttpStatus.CONFLICT,
             new ErroApi("PERFIL_COM_RESERVAS", "Cancele ou finalize os atendimentos em aberto antes de retirar o perfil."));

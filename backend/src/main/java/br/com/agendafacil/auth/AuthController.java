@@ -1,21 +1,22 @@
 package br.com.agendafacil.auth;
 
 import br.com.agendafacil.usuario.Usuario;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.http.ResponseCookie;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -72,7 +73,7 @@ public class AuthController {
     }
 
     @GetMapping("/sessoes")
-    java.util.List<JwtService.SessaoAtiva> sessoes(@AuthenticationPrincipal Usuario usuario, @CookieValue("agenda_sessao") String token) {
+    List<JwtService.SessaoAtiva> sessoes(@AuthenticationPrincipal Usuario usuario, @CookieValue("agenda_sessao") String token) {
         return jwt.listar(usuario.getId(), token);
     }
 

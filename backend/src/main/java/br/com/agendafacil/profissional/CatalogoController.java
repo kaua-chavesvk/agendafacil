@@ -1,13 +1,30 @@
 package br.com.agendafacil.profissional;
 
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosBloqueio;
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosPerfil;
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosServico;
+import static br.com.agendafacil.profissional.CatalogoDtos.Oferta;
+import static br.com.agendafacil.profissional.CatalogoDtos.Pausa;
+import static br.com.agendafacil.profissional.CatalogoDtos.PerfilPublicado;
+import static br.com.agendafacil.profissional.CatalogoDtos.Semana;
 import br.com.agendafacil.shared.Pagina;
-import static br.com.agendafacil.profissional.CatalogoDtos.*;
 import br.com.agendafacil.usuario.Usuario;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.*;
-import org.springframework.http.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/profissionais")

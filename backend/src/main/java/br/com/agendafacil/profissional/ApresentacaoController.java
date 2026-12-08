@@ -4,14 +4,27 @@ import br.com.agendafacil.shared.exception.ApiException;
 import br.com.agendafacil.shared.exception.ErroApi;
 import br.com.agendafacil.usuario.Usuario;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import java.io.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
@@ -20,7 +33,7 @@ public class ApresentacaoController {
 
     ApresentacaoController(JdbcTemplate db) { this.db = db; }
 
-    record Apresentacao(byte[] foto, java.math.BigDecimal media, long quantidade) {}
+    record Apresentacao(byte[] foto, BigDecimal media, long quantidade) {}
     record Foto(@NotBlank @Size(max=350000) String jpeg) {}
     record Nota(@Min(1) @Max(5) int nota) {}
 

@@ -1,8 +1,9 @@
 package br.com.agendafacil.disponibilidade;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface BloqueioRepository extends JpaRepository<Bloqueio, Long> {
     Page<Bloqueio> findByProfissionalId(Long profissionalId, Pageable pageable);

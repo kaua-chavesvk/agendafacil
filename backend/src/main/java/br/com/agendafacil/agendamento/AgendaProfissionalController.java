@@ -1,14 +1,22 @@
 package br.com.agendafacil.agendamento;
 
+import br.com.agendafacil.shared.exception.ApiException;
+import br.com.agendafacil.shared.exception.ErroApi;
 import br.com.agendafacil.usuario.Usuario;
-import br.com.agendafacil.shared.exception.*;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
-import java.time.*;
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class AgendaProfissionalController {
@@ -17,7 +25,7 @@ public class AgendaProfissionalController {
     record Evento(long id, String tipo, String titulo, String cliente, Instant inicio, Instant fim, String status) {}
 
     record Indicadores(String mes, String fuso, long abertos, long concluidos, long cancelados,
-                       long semPreco, java.math.BigDecimal valorAberto, java.math.BigDecimal valorConcluido, java.math.BigDecimal recebido) {}
+                       long semPreco, BigDecimal valorAberto, BigDecimal valorConcluido, BigDecimal recebido) {}
 
     @GetMapping("/api/profissionais/me/indicadores")
     Indicadores indicadores(@AuthenticationPrincipal Usuario usuario, @RequestParam(required = false) String mes) {
@@ -35,11 +43,11 @@ public class AgendaProfissionalController {
         var de = Timestamp.from(periodo.atDay(1).atStartOfDay(zona).toInstant());
         var ate = Timestamp.from(periodo.plusMonths(1).atDay(1).atStartOfDay(zona).toInstant());
         return db.queryForObject("""
-            SELECT count(*) FILTER (WHERE a.status IN ('PENDENTE','CONFIRMADO')),
+            SELECT count(*) FILTER (WHERE a.status='CONFIRMADO'),
                    count(*) FILTER (WHERE a.status='CONCLUIDO'),
                    count(*) FILTER (WHERE a.status='CANCELADO'),
                    count(*) FILTER (WHERE a.status<>'CANCELADO' AND a.preco_reservado IS NULL),
-                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status IN ('PENDENTE','CONFIRMADO')), 0),
+                   coalesce(sum(a.preco_reservado) FILTER (WHERE a.status='CONFIRMADO'), 0),
                    coalesce(sum(a.preco_reservado) FILTER (WHERE a.status='CONCLUIDO'), 0),
                    coalesce(sum(a.preco_reservado) FILTER (WHERE a.recebido_em IS NOT NULL), 0)
               FROM agendamento a JOIN profissional p ON p.id=a.profissional_id

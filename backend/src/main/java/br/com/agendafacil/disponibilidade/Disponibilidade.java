@@ -1,7 +1,10 @@
 package br.com.agendafacil.disponibilidade;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import java.time.LocalTime;
-import jakarta.persistence.*;
 
 @Entity
 public class Disponibilidade {

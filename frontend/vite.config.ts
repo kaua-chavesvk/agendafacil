@@ -35,5 +35,10 @@ export default defineConfig({
     pool: 'threads',
     testTimeout: 15000,
     setupFiles: ['src/test/setup.ts'],
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
+      reporter: ['text', 'html', 'lcov'],
+    },
   },
 });

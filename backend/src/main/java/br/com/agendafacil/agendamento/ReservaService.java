@@ -1,13 +1,21 @@
 package br.com.agendafacil.agendamento;
 
-import br.com.agendafacil.agendamento.ReservaDtos.*;
+import br.com.agendafacil.agendamento.ReservaDtos.Grupo;
+import br.com.agendafacil.agendamento.ReservaDtos.Movimento;
+import br.com.agendafacil.agendamento.ReservaDtos.Mudanca;
+import br.com.agendafacil.agendamento.ReservaDtos.Pedido;
+import br.com.agendafacil.agendamento.ReservaDtos.Reserva;
 import br.com.agendafacil.agendamento.jdbc.ReservaJdbcRepository;
-import br.com.agendafacil.shared.exception.*;
-import br.com.agendafacil.usuario.*;
-import java.time.*;
+import br.com.agendafacil.shared.Pagina;
+import br.com.agendafacil.shared.exception.ApiException;
+import br.com.agendafacil.shared.exception.ErroApi;
+import br.com.agendafacil.usuario.Perfil;
+import br.com.agendafacil.usuario.Usuario;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
-import br.com.agendafacil.shared.Pagina;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,7 +63,7 @@ public class ReservaService {
         if (usuario.getPerfil() != Perfil.CLIENTE)
             throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Apenas o cliente pode reagendar.");
         var atual = reservas.bloquearParaReagendar(id, usuario.getId()).orElseThrow(ReservaService::ausente);
-        if (atual.versao()!=pedido.versao() || !atual.status().equals("CONFIRMADO"))
+        if (atual.versao() != pedido.versao() || atual.status() != StatusReserva.CONFIRMADO)
             throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "A reserva mudou. Atualize a lista.");
         if (Instant.now().isAfter(atual.inicio().minus(prazo)))
             throw erro(HttpStatus.CONFLICT, "PRAZO_ENCERRADO", "O prazo de reagendamento terminou.");
@@ -71,10 +79,10 @@ public class ReservaService {
     public void cancelar(Usuario usuario, long id, Long versao) {
         if (versao == null) throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "Atualize a página e confira o horário antes de cancelar.");
         var reserva = reservas.bloquearParaCancelar(id, usuario.getId()).orElseThrow(ReservaService::ausente);
-        if (reserva.status().equals("CANCELADO")) return;
+        if (reserva.status() == StatusReserva.CANCELADO) return;
         if (reserva.versao() != versao)
             throw erro(HttpStatus.CONFLICT, "RESERVA_ALTERADA", "A reserva mudou. Atualize a página e confira o horário.");
-        if (reserva.status().equals("CONCLUIDO") || Instant.now().isAfter(reserva.inicio().minus(prazo)))
+        if (reserva.status() == StatusReserva.CONCLUIDO || Instant.now().isAfter(reserva.inicio().minus(prazo)))
             throw erro(HttpStatus.CONFLICT, "CANCELAMENTO_INDISPONIVEL", "O prazo de cancelamento terminou.");
         reservas.cancelar(id);
     }
@@ -93,8 +101,8 @@ public class ReservaService {
         if (usuario.getPerfil() != Perfil.PROFISSIONAL)
             throw erro(HttpStatus.FORBIDDEN, "PERFIL_INVALIDO", "Somente o profissional pode concluir o atendimento.");
         var estado = reservas.bloquearParaConcluir(id, usuario.getId()).orElseThrow(ReservaService::ausente);
-        if (estado.status().equals("CONCLUIDO")) return;
-        if (!estado.status().equals("CONFIRMADO") || estado.fim().isAfter(Instant.now()))
+        if (estado.status() == StatusReserva.CONCLUIDO) return;
+        if (estado.status() != StatusReserva.CONFIRMADO || estado.fim().isAfter(Instant.now()))
             throw erro(HttpStatus.CONFLICT, "CONCLUSAO_INDISPONIVEL", "Só é possível concluir uma reserva confirmada após o término.");
         reservas.concluir(id);
     }

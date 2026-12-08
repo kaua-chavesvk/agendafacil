@@ -1,8 +1,9 @@
 package br.com.agendafacil.servico;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ServicoRepository extends JpaRepository<Servico, Long> {
     Page<Servico> findByProfissionalIdAndAtivoTrue(Long profissionalId, Pageable pageable);

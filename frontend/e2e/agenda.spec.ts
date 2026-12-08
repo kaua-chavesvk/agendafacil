@@ -142,17 +142,21 @@ test('cliente reserva, profissional consulta e cancelamento libera o horário', 
     await profissional
       .getByRole('button', { name: 'Dia', exact: true })
       .click();
-    await profissional.locator('.fc-next-button').click();
+    const proximoDia = profissional.locator('.fc-next-button');
+    await expect(proximoDia).toHaveText('›');
+    await proximoDia.click();
     await profissional.getByText('Rafael Sousa · Consulta inicial').click();
     await expect(profissional.getByRole('dialog')).toContainText(
       'Rafael Sousa',
     );
     await profissional.getByRole('button', { name: 'Fechar' }).click();
     await expect(profissional.getByText('Bloqueio · Intervalo')).toBeVisible();
-    if (process.env.AGENDA_CAPTURA)
+    if (process.env.AGENDA_CAPTURA) {
+      await profissional.getByRole('heading', { name: 'Minha agenda' }).hover();
       await profissional
         .locator('.agenda-profissional')
         .screenshot({ path: resolve(process.env.AGENDA_CAPTURA) });
+    }
     await paciente.getByRole('link', { name: 'Minhas reservas' }).click();
     await paciente.getByRole('button', { name: 'Reagendar' }).click();
     await paciente
