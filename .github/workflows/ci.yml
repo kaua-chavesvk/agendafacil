@@ -132,7 +132,11 @@ jobs:
           : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente production}"
           : "${VERCEL_ORG_ID:?Configure VERCEL_ORG_ID}"
           : "${VERCEL_PROJECT_ID:?Configure VERCEL_PROJECT_ID}"
-          url=$(npx --yes vercel@68.2.0 deploy --prod --skip-domain --json --yes --token "$VERCEL_TOKEN" | jq -er '.deployment.url')
-          npx --yes vercel@68.2.0 curl "$url/api/health" --token "$VERCEL_TOKEN" -- \
+          tag="agendaCi=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          npx --yes vercel@68.2.0 deploy --prod --skip-domain --no-wait --yes --meta "$tag" --token "$VERCEL_TOKEN"
+          deployment_id=$(npx --yes vercel@68.2.0 list --environment production --meta "$tag" --json --token "$VERCEL_TOKEN" |
+            jq -er '.deployments | select(length == 1) | .[0].id')
+          npx --yes vercel@68.2.0 inspect "$deployment_id" --wait --timeout 5m --token "$VERCEL_TOKEN"
+          npx --yes vercel@68.2.0 curl /api/health --deployment "$deployment_id" --token "$VERCEL_TOKEN" -- \
             --fail-with-body --silent --show-error --max-time 65 | jq -e '.status == "UP"'
-          npx --yes vercel@68.2.0 promote "$url" --yes --token "$VERCEL_TOKEN"
+          npx --yes vercel@68.2.0 promote "$deployment_id" --yes --token "$VERCEL_TOKEN"
