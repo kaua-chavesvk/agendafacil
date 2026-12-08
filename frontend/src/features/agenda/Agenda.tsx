@@ -142,7 +142,14 @@ function Calendario({ perfil }: { perfil: Perfil }) {
             ? { left: '', center: 'timeGridDay,timeGridWeek', right: '' }
             : false
         }
-        buttonText={{ today: 'Hoje', day: 'Dia', week: 'Semana' }}
+        buttonIcons={false}
+        buttonText={{
+          prev: '‹',
+          next: '›',
+          today: 'Hoje',
+          day: 'Dia',
+          week: 'Semana',
+        }}
         events={eventos}
         businessHours={
           semana.data?.faixas.map((f) => ({
