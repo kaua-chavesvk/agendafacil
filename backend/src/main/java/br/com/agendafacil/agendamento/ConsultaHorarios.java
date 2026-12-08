@@ -3,14 +3,16 @@ package br.com.agendafacil.agendamento;
 import br.com.agendafacil.disponibilidade.DisponibilidadeRepository;
 import br.com.agendafacil.profissional.ProfissionalRepository;
 import br.com.agendafacil.servico.ServicoRepository;
-import br.com.agendafacil.shared.exception.*;
+import br.com.agendafacil.shared.exception.ApiException;
+import br.com.agendafacil.shared.exception.ErroApi;
 import java.sql.Timestamp;
-import java.time.*;
-import org.springframework.data.domain.*;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
 
 @org.springframework.stereotype.Service
 @Transactional(readOnly = true)
@@ -28,16 +30,16 @@ public class ConsultaHorarios {
         this.db = db;
     }
 
-    java.util.List<HorariosLivres.Intervalo> listar(Long id, Long servicoId, LocalDate data) {
+    List<HorariosLivres.Intervalo> listar(Long id, Long servicoId, LocalDate data) {
         var perfil = profissionais.findById(id).filter(p -> p.isAtivo()).orElseThrow(() -> ausente("Profissional"));
         var servico = servicos.findByIdAndProfissionalId(servicoId, id).filter(s -> s.isAtivo()).orElseThrow(() -> ausente("Serviço"));
         var fuso = ZoneId.of(perfil.getFuso());
         Instant agora = Instant.now();
-        if (data.isBefore(agora.atZone(fuso).toLocalDate())) return java.util.List.of();
+        if (data.isBefore(agora.atZone(fuso).toLocalDate())) return List.of();
         var faixas = semana.findByProfissionalIdOrderByDiaSemanaAscHoraInicioAsc(id).stream()
             .filter(f -> f.getDiaSemana() == data.getDayOfWeek().getValue())
             .map(f -> new HorariosLivres.Expediente(f.getHoraInicio(), f.getHoraFim())).toList();
-        if (faixas.isEmpty()) return java.util.List.of();
+        if (faixas.isEmpty()) return List.of();
         var inicio = Timestamp.from(data.atStartOfDay(fuso).toInstant());
         var fim = Timestamp.from(data.plusDays(1).atStartOfDay(fuso).toInstant());
         var ocupados = db.query("""

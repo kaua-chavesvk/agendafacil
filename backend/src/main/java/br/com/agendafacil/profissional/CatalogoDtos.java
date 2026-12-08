@@ -1,11 +1,19 @@
 package br.com.agendafacil.profissional;
 
-import br.com.agendafacil.disponibilidade.*;
+import br.com.agendafacil.disponibilidade.Bloqueio;
+import br.com.agendafacil.disponibilidade.Disponibilidade;
 import br.com.agendafacil.servico.Servico;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.time.*;
+import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 
 public final class CatalogoDtos {

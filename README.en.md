@@ -35,6 +35,8 @@ Open the [local app](http://127.0.0.1:8081) and [test inbox](http://127.0.0.1:80
 
 ## Verify concurrent booking
 
+[CI runs](https://github.com/kaua-chavesvk/agendafacil/actions/workflows/ci.yml) publish Java and TypeScript coverage as artifacts. With Compose running, open [Swagger UI](http://127.0.0.1:8081/api/docs) and the [health endpoint](http://127.0.0.1:8081/api/health).
+
 The [concurrency test](backend/src/test/java/br/com/agendafacil/profissional/ReservaIntegrationTest.java) synchronizes two threads at a barrier. Two clients request the same slot. The test requires **one HTTP 201, one HTTP 409, and exactly one booking in PostgreSQL**. The suite also covers cancellation, rescheduling, completion, and payments.
 
 Run the suite with Java 21, Maven, and Docker.

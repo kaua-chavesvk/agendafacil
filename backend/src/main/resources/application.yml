@@ -1,3 +1,27 @@
+management:
+  endpoints:
+    web:
+      base-path: /api
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+    path: /api/openapi
+  swagger-ui:
+    enabled: false
+    path: /api/docs
+  paths-to-match: /api/**
+  paths-to-exclude: /api/interno/**
+
 spring:
   mail:
     properties:

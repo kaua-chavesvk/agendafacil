@@ -3,3 +3,7 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://${AGENDA_PGHOST}/${AGENDA_PGDATABASE}?sslmode=require}
     username: ${DATABASE_USER:${AGENDA_PGUSER}}
     password: ${DATABASE_PASSWORD:${AGENDA_PGPASSWORD}}
+logging:
+  structured:
+    format:
+      console: ecs

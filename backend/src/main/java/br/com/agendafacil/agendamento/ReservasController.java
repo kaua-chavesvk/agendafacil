@@ -1,14 +1,27 @@
 package br.com.agendafacil.agendamento;
 
-import br.com.agendafacil.agendamento.ReservaDtos.*;
+import br.com.agendafacil.agendamento.ReservaDtos.Grupo;
+import br.com.agendafacil.agendamento.ReservaDtos.Movimento;
+import br.com.agendafacil.agendamento.ReservaDtos.Mudanca;
+import br.com.agendafacil.agendamento.ReservaDtos.Pedido;
+import br.com.agendafacil.agendamento.ReservaDtos.Reserva;
 import br.com.agendafacil.shared.Pagina;
 import br.com.agendafacil.usuario.Usuario;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.Map;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/agendamentos")
@@ -21,7 +34,7 @@ public class ReservasController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public java.util.Map<String, Long> reservar(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Pedido pedido) {
+    public Map<String, Long> reservar(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Pedido pedido) {
         return reservas.reservar(usuario, pedido);
     }
 

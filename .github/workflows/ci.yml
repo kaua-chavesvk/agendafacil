@@ -31,6 +31,9 @@ jobs:
       - name: Verificar front-end e API pelo proxy
         run: |
           curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://localhost:8081/ | grep -q AgendaFácil
+          curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://localhost:8081/api/health | jq -e '. == {"status":"UP"}'
+          curl -fsS http://localhost:8081/api/openapi | jq -e '.paths["/api/agendamentos"] and (.paths["/api/interno/lembretes"] == null)'
+          curl -fLsS http://localhost:8081/api/docs | grep -q 'Swagger UI'
           for attempt in {1..60}; do
             if curl -s http://localhost:8081/api/auth/me | jq -e '.codigo == "NAO_AUTENTICADO"' >/dev/null; then exit 0; fi
             sleep 2
@@ -78,6 +81,11 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - run: mvn --batch-mode --no-transfer-progress verify
         working-directory: backend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-backend
+          path: backend/target/site/jacoco
+          if-no-files-found: error
 
   frontend:
     runs-on: ubuntu-latest
@@ -95,8 +103,13 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-frontend
+          path: frontend/coverage
+          if-no-files-found: error
 
 
   deploy:

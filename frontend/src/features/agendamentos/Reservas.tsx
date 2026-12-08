@@ -28,7 +28,7 @@ export type Reserva = {
   fuso: string;
   inicio: string;
   fim: string;
-  status: 'CONFIRMADO' | 'CANCELADO' | 'CONCLUIDO' | 'PENDENTE';
+  status: 'CONFIRMADO' | 'CANCELADO' | 'CONCLUIDO';
   cancelarAte: string;
   dentroDoPrazo: boolean;
 };
@@ -37,7 +37,6 @@ const situacoes = {
   CONFIRMADO: 'Confirmada',
   CANCELADO: 'Cancelada',
   CONCLUIDO: 'Concluída',
-  PENDENTE: 'Pendente',
 };
 
 function Detalhe({
@@ -56,8 +55,7 @@ function Detalhe({
     timeStyle: 'short',
     timeZone: reserva.fuso,
   });
-  const ativa =
-    reserva.status === 'CONFIRMADO' || reserva.status === 'PENDENTE';
+  const ativa = reserva.status === 'CONFIRMADO';
   const limite = new Date(reserva.cancelarAte);
   return (
     <>

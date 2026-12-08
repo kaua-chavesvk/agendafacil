@@ -35,6 +35,8 @@ Abra [a aplicação local](http://127.0.0.1:8081) e [a caixa de e-mails de teste
 
 ## Como provar que a vaga é única
 
+O [relatório da CI](https://github.com/kaua-chavesvk/agendafacil/actions/workflows/ci.yml) publica a cobertura de Java e TypeScript como artefatos. Com o Compose em execução, consulte [Swagger UI](http://127.0.0.1:8081/api/docs) e [health check](http://127.0.0.1:8081/api/health).
+
 O [teste de concorrência](backend/src/test/java/br/com/agendafacil/profissional/ReservaIntegrationTest.java) sincroniza duas threads com uma barreira. Dois clientes pedem o mesmo horário. O teste exige **um HTTP 201, um HTTP 409 e uma única reserva no PostgreSQL**. A mesma classe cobre cancelamento, reagendamento, conclusão e recebimento.
 
 Com Java 21, Maven e Docker disponíveis, execute o teste isolado.

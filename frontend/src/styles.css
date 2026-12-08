@@ -268,12 +268,78 @@ h1 {
 }
 
 .account-shell:has(.agenda-profissional) {
-  max-width: 1200px;
+  width: min(100%, 1200px);
 }
+.account-main:has(.agenda-profissional) {
+  padding: clamp(14px, 2.5vw, 28px);
+  border-color: #dbe5eb;
+  background: #fff;
+}
+
 .agenda-profissional {
-  --fc-button-bg-color: #703e30;
-  --fc-button-border-color: #703e30;
-  --fc-today-bg-color: #fff5e8;
+  --fc-border-color: #dbe5eb;
+  --fc-button-bg-color: #18566c;
+  --fc-button-border-color: #18566c;
+  --fc-button-hover-bg-color: #134457;
+  --fc-button-hover-border-color: #134457;
+  --fc-button-active-bg-color: #103b4b;
+  --fc-button-active-border-color: #103b4b;
+  --fc-today-bg-color: #e8f6fa;
+  --fc-non-business-color: #edf1f5;
+  --fc-now-indicator-color: #a33553;
+  color: #173746;
+}
+.agenda-profissional h1 {
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  letter-spacing: -0.025em;
+  margin: 0 0 0.45rem;
+}
+.agenda-contexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+  color: #3e5967;
+  font-size: 0.875rem;
+}
+.agenda-contexto p {
+  margin: 0;
+}
+.agenda-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agenda-legenda li::before {
+  content: '';
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-inline-end: 0.35rem;
+  border: 1px solid var(--evento-borda);
+  border-radius: 3px;
+  background: var(--evento-fundo);
+}
+.agenda-reservado {
+  --evento-fundo: #d9f1f6;
+  --evento-borda: #21718a;
+}
+.agenda-concluido {
+  --evento-fundo: #dff3e6;
+  --evento-borda: #357451;
+}
+.agenda-bloqueio {
+  --evento-fundo: #e6e9f2;
+  --evento-borda: #596481;
+}
+.agenda-fora {
+  --evento-fundo: #edf1f5;
+  --evento-borda: #8a9aa7;
 }
 .agenda-profissional .fc-toolbar {
   flex-wrap: wrap;
@@ -284,9 +350,23 @@ h1 {
 }
 .agenda-profissional .fc-event {
   cursor: pointer;
+  border: 1px solid var(--evento-borda);
+  border-inline-start-width: 4px;
+  background: var(--evento-fundo);
+}
+.agenda-profissional .fc-event-main {
+  color: #173746;
+  font-weight: 600;
+  padding-inline: 0.2rem;
 }
 .agenda-profissional .fc-timegrid-slot {
-  height: 1.6rem;
+  height: 1.35rem;
+}
+.agenda-profissional .fc-col-header-cell {
+  background: #f5fafc;
+}
+.agenda-profissional .fc-col-header-cell-cushion {
+  padding-block: 0.5rem;
 }
 @media (max-width: 640px) {
   .agenda-profissional .fc {

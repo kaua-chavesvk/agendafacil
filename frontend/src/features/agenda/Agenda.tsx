@@ -11,6 +11,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  useMediaQuery,
 } from '@mui/material';
 import { Link, Navigate, useOutletContext } from 'react-router-dom';
 import { privateApi, errorMessage } from '../../api/http';
@@ -34,6 +35,7 @@ type Evento = {
 };
 
 function Calendario({ perfil }: { perfil: Perfil }) {
+  const celular = useMediaQuery('(max-width: 600px)');
   const calendario = useRef<FullCalendar>(null);
   const [detalhe, selecionar] = useState<Evento | null>(null);
   useEffect(() => {
@@ -68,12 +70,13 @@ function Calendario({ perfil }: { perfil: Perfil }) {
             : e.cliente + ' · ' + e.titulo,
         start: e.inicio,
         end: e.fim,
-        backgroundColor:
+        classNames: [
           e.tipo === 'BLOQUEIO'
-            ? '#625d59'
+            ? 'agenda-bloqueio'
             : e.status === 'CONCLUIDO'
-              ? '#36634b'
-              : '#7f3c27',
+              ? 'agenda-concluido'
+              : 'agenda-reservado',
+        ],
         extendedProps: { evento: e },
       }));
     } catch (e) {
@@ -88,10 +91,15 @@ function Calendario({ perfil }: { perfil: Perfil }) {
   });
   return (
     <>
-      <p>
-        Horários em {perfil.fuso}. O fundo sombreado indica períodos fora do
-        expediente.
-      </p>
+      <div className="agenda-contexto">
+        <p>Fuso horário · {perfil.fuso}</p>
+        <ul className="agenda-legenda" aria-label="Legenda da agenda">
+          <li className="agenda-reservado">Reservado</li>
+          <li className="agenda-concluido">Concluído</li>
+          <li className="agenda-bloqueio">Bloqueio</li>
+          <li className="agenda-fora">Fora do expediente</li>
+        </ul>
+      </div>
       {erro && (
         <Alert
           severity="error"
@@ -114,17 +122,26 @@ function Calendario({ perfil }: { perfil: Perfil }) {
         plugins={[timeGrid, luxon]}
         locale={ptBr}
         timeZone={perfil.fuso}
-        initialView="timeGridWeek"
+        initialView={celular ? 'timeGridDay' : 'timeGridWeek'}
         allDaySlot={false}
         nowIndicator
-        height={650}
+        height={560}
         lazyFetching={false}
         scrollTime="08:00:00"
-        headerToolbar={{
-          left: 'prev,next today',
-          center: 'title',
-          right: 'timeGridDay,timeGridWeek',
-        }}
+        headerToolbar={
+          celular
+            ? { left: 'title', center: '', right: 'prev,next today' }
+            : {
+                left: 'title',
+                center: 'prev,next today',
+                right: 'timeGridDay,timeGridWeek',
+              }
+        }
+        footerToolbar={
+          celular
+            ? { left: '', center: 'timeGridDay,timeGridWeek', right: '' }
+            : false
+        }
         buttonText={{ today: 'Hoje', day: 'Dia', week: 'Semana' }}
         events={eventos}
         businessHours={

@@ -1,10 +1,13 @@
 package br.com.agendafacil.profissional;
 
-import static br.com.agendafacil.profissional.CatalogoDtos.*;
-
-import br.com.agendafacil.servico.*;
-import static br.com.agendafacil.profissional.CatalogoService.*;
-import org.springframework.data.domain.*;
+import static br.com.agendafacil.profissional.CatalogoDtos.DadosServico;
+import static br.com.agendafacil.profissional.CatalogoDtos.Oferta;
+import static br.com.agendafacil.profissional.CatalogoService.ausente;
+import static br.com.agendafacil.profissional.CatalogoService.ordenarPorId;
+import br.com.agendafacil.servico.Servico;
+import br.com.agendafacil.servico.ServicoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
