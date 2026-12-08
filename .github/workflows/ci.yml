@@ -131,4 +131,7 @@ jobs:
           : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente production}"
           : "${VERCEL_ORG_ID:?Configure VERCEL_ORG_ID}"
           : "${VERCEL_PROJECT_ID:?Configure VERCEL_PROJECT_ID}"
-          npx --yes vercel@68.2.0 deploy --prod --yes --token "$VERCEL_TOKEN"
+          url=$(npx --yes vercel@68.2.0 deploy --prod --skip-domain --yes --token "$VERCEL_TOKEN")
+          npx --yes vercel@68.2.0 curl "$url/api/health" --token "$VERCEL_TOKEN" -- \
+            --fail-with-body --silent --show-error --max-time 65 | jq -e '.status == "UP"'
+          npx --yes vercel@68.2.0 promote "$url" --yes --token "$VERCEL_TOKEN"
